@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modifierKind, parseItemText } from '@shared/poe-item';
+import { describeLine, modifierKind, parseItemText, translateItemClass } from '@shared/poe-item';
 
 const RARE = `Item Class: Body Armours
 Rarity: Rare
@@ -60,5 +60,68 @@ describe('parseItemText', () => {
     expect(modifierKind('Requires: Level 54')).toBe('requirement');
     expect(modifierKind('Item Level: 68')).toBe('property');
     expect(modifierKind('+82 to maximum Life')).toBe('plain');
+  });
+});
+
+describe('describeLine', () => {
+  it('zostawia affiks w języku gry, a dopisek z nawiasu daje po polsku osobno', () => {
+    expect(describeLine('+20% to Fire Resistance (implicit)')).toEqual({
+      kind: 'implicit',
+      label: null,
+      text: '+20% to Fire Resistance',
+      notes: ['wrodzony'],
+    });
+    expect(describeLine('+52 to maximum Life')).toMatchObject({
+      kind: 'plain',
+      text: '+52 to maximum Life',
+      notes: [],
+    });
+  });
+
+  it('tłumaczy etykiety właściwości i oznaczenia wartości', () => {
+    expect(describeLine('Item Level: 60')).toMatchObject({
+      kind: 'property',
+      label: 'Poziom przedmiotu',
+      text: '60',
+    });
+    expect(describeLine('Armour: 120 (augmented)')).toMatchObject({
+      label: 'Pancerz',
+      text: '120',
+      notes: ['wzmocnione'],
+    });
+    expect(describeLine('Some New Stat: 5')).toMatchObject({
+      label: 'Some New Stat',
+      text: '5',
+    });
+  });
+
+  it('pisze wymagania po polsku', () => {
+    expect(describeLine('Requires: Level 65, 121 Int')).toMatchObject({
+      kind: 'requirement',
+      text: 'Wymagany poziom 65 · Inteligencja 121',
+    });
+    expect(describeLine('Requires: Level 42 (unmet)')).toMatchObject({
+      text: 'Wymagany poziom 42',
+      notes: ['niespełnione'],
+    });
+  });
+
+  it('wyjaśnienie w nawiasie i opis affiksu to osobne, przygaszone linie', () => {
+    expect(describeLine('(Shocked enemies take increased Damage)')).toMatchObject({
+      kind: 'reminder',
+      text: 'Shocked enemies take increased Damage',
+    });
+    expect(
+      describeLine('{ Prefix Modifier "Hale" (Tier: 7) — Life }'),
+    ).toMatchObject({ kind: 'modinfo', text: 'Prefiks "Hale" (tier 7) — Life' });
+  });
+
+  it('tłumaczy flagi i klasy przedmiotów, nieznane zostawia', () => {
+    expect(describeLine('Corrupted')).toMatchObject({
+      kind: 'corrupted',
+      text: 'Skażony',
+    });
+    expect(translateItemClass('Body Armours')).toBe('Zbroje');
+    expect(translateItemClass('Brand New Class')).toBe('Brand New Class');
   });
 });

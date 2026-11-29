@@ -145,3 +145,244 @@ export function modifierKind(
   if (/^[\p{L} ]+: /u.test(line)) return 'property';
   return 'plain';
 }
+
+/* --- Opis linii do wyświetlenia: polskie etykiety wokół affiksów ------------------------ */
+
+/**
+ * Linia karty gotowa do pokazania. Treść affiksu zostaje w języku gry, a wszystko
+ * wokół niego (etykiety właściwości, wymagania, oznaczenia w nawiasach, flagi)
+ * jest po polsku. Dopiski z nawiasów trafiają do `notes` i karta pokazuje je
+ * mniejszym, przygaszonym tekstem pod linią.
+ */
+export interface ItemLine {
+  kind:
+    | ReturnType<typeof modifierKind>
+    | 'reminder'
+    | 'modinfo'
+    | 'flag'
+    | 'corrupted';
+  /** Polska etykieta właściwości („Poziom przedmiotu”), bez dwukropka. */
+  label: string | null;
+  text: string;
+  notes: string[];
+}
+
+/** Oznaczenia z końca linii — po polsku, wyświetlane jako dopisek. */
+const TAG_NOTES: Record<string, string> = {
+  implicit: 'wrodzony',
+  enchant: 'zaklęcie',
+  rune: 'runa',
+  crafted: 'wytworzony',
+  desecrated: 'zbezczeszczony',
+  fractured: 'utrwalony',
+  augmented: 'wzmocnione',
+  unmet: 'niespełnione',
+  'unscalable value': 'wartość stała',
+};
+
+/** Etykiety właściwości (PoE 1 i 2). Nieznane zostają bez zmian. */
+const PROPERTY_LABELS: Record<string, string> = {
+  'item level': 'Poziom przedmiotu',
+  quality: 'Jakość',
+  armour: 'Pancerz',
+  'evasion rating': 'Uniki',
+  'energy shield': 'Tarcza energii',
+  ward: 'Osłona',
+  'block chance': 'Szansa na blok',
+  'chance to block': 'Szansa na blok',
+  'physical damage': 'Obrażenia fizyczne',
+  'elemental damage': 'Obrażenia od żywiołów',
+  'fire damage': 'Obrażenia od ognia',
+  'cold damage': 'Obrażenia od zimna',
+  'lightning damage': 'Obrażenia od błyskawic',
+  'chaos damage': 'Obrażenia od chaosu',
+  'critical hit chance': 'Szansa na trafienie krytyczne',
+  'critical strike chance': 'Szansa na trafienie krytyczne',
+  'attacks per second': 'Ataki na sekundę',
+  'weapon range': 'Zasięg broni',
+  'reload time': 'Czas przeładowania',
+  spirit: 'Duch',
+  'stack size': 'Rozmiar stosu',
+  level: 'Poziom',
+  sockets: 'Gniazda',
+  'limited to': 'Limit',
+  radius: 'Promień',
+  requirements: 'Wymagania',
+  str: 'Siła',
+  dex: 'Zręczność',
+  int: 'Inteligencja',
+  strength: 'Siła',
+  dexterity: 'Zręczność',
+  intelligence: 'Inteligencja',
+  'area level': 'Poziom obszaru',
+  'waystone tier': 'Poziom Waystone',
+  'map tier': 'Poziom mapy',
+  cost: 'Koszt',
+  'cast time': 'Czas rzucania',
+  'cooldown time': 'Czas odnowienia',
+  experience: 'Doświadczenie',
+  'grants skill': 'Daje umiejętność',
+  'charm slots': 'Miejsca na talizmany',
+  note: 'Notatka',
+};
+
+/** Samodzielne linie-flagi pod modyfikatorami. */
+const FLAGS: Record<string, string> = {
+  corrupted: 'Skażony',
+  unidentified: 'Niezidentyfikowany',
+  mirrored: 'Kopia lustrzana',
+  split: 'Rozdzielony',
+  unmodifiable: 'Niemodyfikowalny',
+  'fractured item': 'Przedmiot utrwalony',
+  'synthesised item': 'Przedmiot syntetyczny',
+};
+
+/** Klasy przedmiotów z nagłówka. Nieznane (np. nowe w patchu) zostają po angielsku. */
+const ITEM_CLASSES: Record<string, string> = {
+  rings: 'Pierścienie',
+  amulets: 'Amulety',
+  belts: 'Pasy',
+  'body armours': 'Zbroje',
+  helmets: 'Hełmy',
+  gloves: 'Rękawice',
+  boots: 'Buty',
+  shields: 'Tarcze',
+  bucklers: 'Puklerze',
+  quivers: 'Kołczany',
+  bows: 'Łuki',
+  crossbows: 'Kusze',
+  wands: 'Różdżki',
+  staves: 'Kostury',
+  quarterstaves: 'Kije bojowe',
+  sceptres: 'Berła',
+  'one hand maces': 'Buławy jednoręczne',
+  'two hand maces': 'Buławy dwuręczne',
+  'one hand swords': 'Miecze jednoręczne',
+  'two hand swords': 'Miecze dwuręczne',
+  'one hand axes': 'Topory jednoręczne',
+  'two hand axes': 'Topory dwuręczne',
+  daggers: 'Sztylety',
+  claws: 'Szpony',
+  spears: 'Włócznie',
+  flails: 'Cepy',
+  jewels: 'Klejnoty',
+  'life flasks': 'Flaszki życia',
+  'mana flasks': 'Flaszki many',
+  charms: 'Talizmany',
+  'stackable currency': 'Waluta',
+};
+
+const ATTRIBUTES: Record<string, string> = {
+  str: 'Siła',
+  dex: 'Zręczność',
+  int: 'Inteligencja',
+};
+
+/** Polska nazwa klasy przedmiotu z nagłówka. */
+export function translateItemClass(itemClass: string): string {
+  return ITEM_CLASSES[itemClass.toLowerCase()] ?? itemClass;
+}
+
+/** Zdejmuje nawiasy z końca linii: „Armour: 120 (augmented)” → tekst + dopiski. */
+function splitTrailingNotes(line: string): { text: string; tags: string[] } {
+  const tags: string[] = [];
+  let text = line;
+  for (;;) {
+    const match = text.match(/^(.*\S)\s*\(([^()]+)\)\s*$/);
+    if (!match) break;
+    text = match[1] ?? text;
+    tags.unshift((match[2] ?? '').trim());
+  }
+  return { text, tags };
+}
+
+function tagNote(tag: string): string {
+  return TAG_NOTES[tag.toLowerCase()] ?? tag;
+}
+
+/** „Requires: Level 65, 121 Int” → „Wymagany poziom 65 · Inteligencja 121”. */
+function describeRequirement(rest: string): string {
+  return rest
+    .split(/,\s*/)
+    .map((part) => {
+      const level = part.match(/^(?:level|poziom)\s+(\d+)/i);
+      if (level) return `Wymagany poziom ${level[1]}`;
+      const attr = part.match(/^(\d+)\s+(str|dex|int)\b/i);
+      if (attr) return `${ATTRIBUTES[(attr[2] ?? '').toLowerCase()] ?? attr[2]} ${attr[1]}`;
+      return part;
+    })
+    .join(' · ');
+}
+
+/** „{ Prefix Modifier "Hale" (Tier: 7) — Life }” z kopiowania Ctrl+Alt+C. */
+function describeModInfo(inner: string): string {
+  return inner
+    .replace(/\bPrefix Modifier\b/i, 'Prefiks')
+    .replace(/\bSuffix Modifier\b/i, 'Sufiks')
+    .replace(/\bImplicit Modifier\b/i, 'Modyfikator wrodzony')
+    .replace(/\bUnique Modifier\b/i, 'Modyfikator unikatu')
+    .replace(/\bCrafted Modifier\b/i, 'Modyfikator wytworzony')
+    .replace(/\(Tier:\s*(\d+)\)/i, '(tier $1)')
+    .replace(/\(Rank:\s*(\d+)\)/i, '(ranga $1)');
+}
+
+/** Linia sekcji przedmiotu → co i jak pokazać na karcie. */
+export function describeLine(line: string): ItemLine {
+  const trimmed = line.trim();
+
+  // Opis affiksu z Ctrl+Alt+C — mała, przygaszona linia nad affiksem.
+  const modInfo = trimmed.match(/^\{\s*(.*?)\s*\}$/);
+  if (modInfo) {
+    return { kind: 'modinfo', label: null, text: describeModInfo(modInfo[1] ?? ''), notes: [] };
+  }
+
+  // Cała linia w nawiasie to wyjaśnienie mechaniki — dopisek pod affiksem.
+  if (/^\(.*\)$/.test(trimmed)) {
+    return { kind: 'reminder', label: null, text: trimmed.slice(1, -1).trim(), notes: [] };
+  }
+
+  const flag = FLAGS[trimmed.toLowerCase()];
+  if (flag) {
+    return {
+      kind: trimmed.toLowerCase() === 'corrupted' ? 'corrupted' : 'flag',
+      label: null,
+      text: flag,
+      notes: [],
+    };
+  }
+
+  const kind = modifierKind(trimmed);
+  const { text, tags } = splitTrailingNotes(trimmed);
+  const notes = tags.map(tagNote);
+
+  if (kind === 'requirement') {
+    const rest = text.replace(/^(requires|wymaga)\s*:?\s*/i, '');
+    return { kind, label: null, text: describeRequirement(rest), notes };
+  }
+
+  if (kind === 'property') {
+    const colon = text.indexOf(': ');
+    const rawLabel = text.slice(0, colon);
+    const value = text.slice(colon + 2);
+    return {
+      kind,
+      label: PROPERTY_LABELS[rawLabel.toLowerCase()] ?? rawLabel,
+      text: value,
+      notes,
+    };
+  }
+
+  // Nagłówek „Requirements:” z PoE 1 (bez wartości po dwukropku).
+  const bareLabel = text.match(/^([\p{L} ]+):$/u);
+  if (bareLabel) {
+    const raw = bareLabel[1] ?? '';
+    return {
+      kind: 'property',
+      label: PROPERTY_LABELS[raw.toLowerCase()] ?? raw,
+      text: '',
+      notes,
+    };
+  }
+
+  return { kind, label: null, text, notes };
+}

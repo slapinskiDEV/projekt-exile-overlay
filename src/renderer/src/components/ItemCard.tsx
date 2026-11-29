@@ -1,5 +1,28 @@
 import { useMemo, useState } from 'react';
-import { RARITY_COLORS, modifierKind, parseItemText } from '@shared/poe-item';
+import { RARITY_COLORS, describeLine, parseItemText, translateItemClass, type ItemLine } from '@shared/poe-item';
+
+/**
+ * Jedna linia karty: affiks w języku gry, polska etykieta właściwości na szaro,
+ * a dopiski z nawiasów mniejszym, przygaszonym tekstem pod spodem.
+ */
+function ItemCardLine({ line }: { line: ItemLine }) {
+  return (
+    <div className={`line ${line.kind}`}>
+      {line.label ? (
+        <>
+          <span className="label">
+            {line.label}
+            {line.text && ': '}
+          </span>
+          {line.text}
+        </>
+      ) : (
+        line.text
+      )}
+      {line.notes.length > 0 && <div className="note">{line.notes.join(' · ')}</div>}
+    </div>
+  );
+}
 
 /**
  * Karta przedmiotu — ten sam wygląd co na stronie: nazwa w kolorze rzadkości,
@@ -38,14 +61,12 @@ export function ItemCard({ text, onCopy }: { text: string; onCopy?: (text: strin
                 {item.baseType}
               </div>
             )}
-            {item.itemClass && <div className="class">{item.itemClass}</div>}
+            {item.itemClass && <div className="class">{translateItemClass(item.itemClass)}</div>}
           </div>
           {item.sections.map((section, index) => (
             <div key={index} className="sect">
               {section.map((line, lineIndex) => (
-                <div key={lineIndex} className={`line ${modifierKind(line)}`}>
-                  {line}
-                </div>
+                <ItemCardLine key={lineIndex} line={describeLine(line)} />
               ))}
             </div>
           ))}

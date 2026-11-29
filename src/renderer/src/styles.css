@@ -691,10 +691,6 @@ textarea {
   color: #8888ff;
 }
 
-.item-card .implicit {
-  opacity: 0.8;
-}
-
 .item-card .enchant,
 .item-card .rune,
 .item-card .crafted {
@@ -702,11 +698,42 @@ textarea {
 }
 
 .item-card .requirement {
-  color: #7f7f7f;
+  color: #9a9a9a;
 }
 
 .item-card .property {
+  color: #ececec;
+}
+
+.item-card .label,
+.item-card .note {
+  color: #8a8a8a;
+}
+
+/* Dopiski z nawiasów i wyjaśnienia mechanik — mniejsze i przygaszone. */
+.item-card .note {
+  font-size: 0.7em;
+  line-height: 1.1;
+}
+
+.item-card .reminder {
+  font-size: 0.8em;
+  line-height: 1.1;
+  color: #8a8a8a;
+}
+
+.item-card .modinfo {
+  font-size: 0.7em;
+  line-height: 1.1;
+  color: #7f7f7f;
+}
+
+.item-card .flag {
   color: #c8c8c8;
+}
+
+.item-card .corrupted {
+  color: #d20000;
 }
 
 .item-card pre {
