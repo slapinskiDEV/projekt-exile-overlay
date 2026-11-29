@@ -768,7 +768,16 @@ textarea {
 .item-card .modinfo {
   font-size: 0.7em;
   line-height: 1.1;
-  color: #7f7f7f;
+  color: #d9b98a;
+}
+
+/* Mały tekst, ale wyraźny kolor (0.4.1): prefiks niebieski, sufiks fioletowy. */
+.item-card .modinfo.prefix {
+  color: #7cb8ff;
+}
+
+.item-card .modinfo.suffix {
+  color: #c49bff;
 }
 
 .item-card .flag {

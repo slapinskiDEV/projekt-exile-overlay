@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RARITY_COLORS, describeLine, parseItemText, translateItemClass, type ItemLine } from '@shared/poe-item';
+import { RARITY_COLORS, describeLine, modInfoSlot, parseItemText, translateItemClass, type ItemLine } from '@shared/poe-item';
 
 /**
  * Jedna linia karty: affiks w języku gry, polska etykieta właściwości na szaro,
@@ -7,7 +7,7 @@ import { RARITY_COLORS, describeLine, parseItemText, translateItemClass, type It
  */
 function ItemCardLine({ line }: { line: ItemLine }) {
   return (
-    <div className={`line ${line.kind}`}>
+    <div className={`line ${line.kind}${line.kind === 'modinfo' ? ` ${modInfoSlot(line.text)}` : ''}`}>
       {line.label ? (
         <>
           <span className="label">

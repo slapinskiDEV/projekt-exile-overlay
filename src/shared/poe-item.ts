@@ -326,6 +326,16 @@ function describeModInfo(inner: string): string {
     .replace(/\(Rank:\s*(\d+)\)/i, '(ranga $1)');
 }
 
+/**
+ * Rodzaj modu z linii opisu (Ctrl+Alt+C) — prefiksy i sufiksy mają na karcie różne
+ * kolory, żeby crafter od razu widział, ile miejsc jest zajętych.
+ */
+export function modInfoSlot(text: string): 'prefix' | 'suffix' | 'other' {
+  if (/^Prefiks\b/.test(text)) return 'prefix';
+  if (/^Sufiks\b/.test(text)) return 'suffix';
+  return 'other';
+}
+
 /** Linia sekcji przedmiotu → co i jak pokazać na karcie. */
 export function describeLine(line: string): ItemLine {
   const trimmed = line.trim();

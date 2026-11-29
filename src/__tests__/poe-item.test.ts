@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeLine, modifierKind, parseItemText, translateItemClass } from '@shared/poe-item';
+import { describeLine, modInfoSlot, modifierKind, parseItemText, translateItemClass } from '@shared/poe-item';
 
 const RARE = `Item Class: Body Armours
 Rarity: Rare
@@ -60,6 +60,14 @@ describe('parseItemText', () => {
     expect(modifierKind('Requires: Level 54')).toBe('requirement');
     expect(modifierKind('Item Level: 68')).toBe('property');
     expect(modifierKind('+82 to maximum Life')).toBe('plain');
+  });
+});
+
+describe('modInfoSlot', () => {
+  it('tells prefixes from suffixes for the card colour', () => {
+    expect(modInfoSlot(describeLine('{ Prefix Modifier "Hale" (Tier: 7) — Life }').text)).toBe('prefix');
+    expect(modInfoSlot(describeLine('{ Suffix Modifier "of the Athlete" (Tier: 3) — Attribute }').text)).toBe('suffix');
+    expect(modInfoSlot(describeLine('{ Implicit Modifier — Elemental, Fire, Resistance }').text)).toBe('other');
   });
 });
 
