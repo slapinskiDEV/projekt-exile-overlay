@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppState } from '../lib/hooks';
 import { Brand, PrivacyInfo, UpdateRequired } from '../components/common';
-import { About, ClientPathField, LeaguePicker, NickField, PairingForm, ShortcutsEditor, SoundToggle } from './fields';
+import { About, ClientPathField, LayoutPicker, LeaguePicker, NickField, PairingForm, ShortcutsEditor, SoundToggle } from './fields';
 
 export function SettingsApp() {
   const state = useAppState();
@@ -82,6 +82,11 @@ export function SettingsApp() {
       <section className="section">
         <h2>Plik logu gry</h2>
         <ClientPathField state={state} />
+      </section>
+
+      <section className="section">
+        <h2>Wygląd panelu</h2>
+        <LayoutPicker state={state} />
       </section>
 
       <section className="section">

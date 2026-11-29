@@ -16,7 +16,14 @@ import {
 import { parseItemText } from '@shared/poe-item';
 import { isBelowMinVersion } from '@shared/version';
 import { SHORTCUT_LABELS, validateShortcuts, type ShortcutAction } from '@shared/shortcuts';
-import { MAX_HIDDEN_CONTRACTS, clampVolume, isNotificationSound, toPublicSettings, type PublicSettings } from '@shared/settings';
+import {
+  MAX_HIDDEN_CONTRACTS,
+  clampVolume,
+  isNotificationSound,
+  isPanelLayout,
+  toPublicSettings,
+  type PublicSettings,
+} from '@shared/settings';
 import {
   OVERLAY_API_METHODS,
   type ApiResult,
@@ -308,6 +315,8 @@ const handlers: OverlayApi = {
       if (typeof patch.soundEnabled === 'boolean') allowed.soundEnabled = patch.soundEnabled;
       if (isNotificationSound(patch.notificationSound)) allowed.notificationSound = patch.notificationSound;
       if ('soundVolume' in patch) allowed.soundVolume = clampVolume(patch.soundVolume, store.get().soundVolume);
+      if (isPanelLayout(patch.panelLayout)) allowed.panelLayout = patch.panelLayout;
+      if (patch.panelSide === 'left' || patch.panelSide === 'right') allowed.panelSide = patch.panelSide;
       if (Array.isArray(patch.hiddenContracts)) {
         allowed.hiddenContracts = patch.hiddenContracts
           .filter((id): id is string => typeof id === 'string' && id.length <= 64)
@@ -506,7 +515,9 @@ function reloadOverlay() {
     setPanelVisible(false);
     const win = overlay;
     void win.webContents
-      .executeJavaScript("try { localStorage.removeItem('pe.panelPosition') } catch {}")
+      .executeJavaScript(
+        "try { Object.keys(localStorage).filter((k) => k.startsWith('pe.panelPosition')).forEach((k) => localStorage.removeItem(k)) } catch {}",
+      )
       .catch(() => undefined)
       .then(() => win.webContents.session.clearCache())
       .finally(() => {

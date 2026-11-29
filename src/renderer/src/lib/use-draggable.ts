@@ -9,13 +9,14 @@ export interface PanelPosition {
   y: number;
 }
 
-const STORAGE_KEY = 'pe.panelPosition';
+/** Klucz dla układu klasycznego zostaje jak w 0.1.1 — pozycja graczy nie przepada. */
+export const STORAGE_KEY = 'pe.panelPosition';
 const MARGIN = 8;
 const HEADER_HEIGHT = 44;
 
-function load(): PanelPosition | null {
+function load(key: string): PanelPosition | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     const value = raw ? (JSON.parse(raw) as PanelPosition) : null;
     return value && Number.isFinite(value.x) && Number.isFinite(value.y) ? value : null;
   } catch {
@@ -34,19 +35,32 @@ export function clampPosition(
   };
 }
 
-export function useDraggable(onDragStart?: () => void) {
-  const [position, setPosition] = useState<PanelPosition | null>(() => {
-    const saved = load();
-    return saved ? clampPosition(saved, { width: 440 }, { width: innerWidth, height: innerHeight }) : null;
-  });
+/**
+ * `key` — osobna pozycja dla każdego układu panelu (0.4.0), `width` — przybliżona
+ * szerokość panelu do przycięcia pozycji przy starcie i zmianie rozdzielczości.
+ */
+export function useDraggable(onDragStart?: () => void, key = STORAGE_KEY, width = 440) {
+  const restore = useCallback(() => {
+    const saved = load(key);
+    return saved ? clampPosition(saved, { width }, { width: innerWidth, height: innerHeight }) : null;
+  }, [key, width]);
+  const [position, setPosition] = useState<PanelPosition | null>(restore);
   const drag = useRef<{ dx: number; dy: number; width: number } | null>(null);
+
+  // Zmiana układu w ustawieniach — wracamy do pozycji zapamiętanej dla nowego układu.
+  const loadedKey = useRef(key);
+  useEffect(() => {
+    if (loadedKey.current === key) return;
+    loadedKey.current = key;
+    setPosition(restore());
+  }, [key, restore]);
 
   useEffect(() => {
     const onResize = () =>
-      setPosition((pos) => (pos ? clampPosition(pos, { width: 440 }, { width: innerWidth, height: innerHeight }) : pos));
+      setPosition((pos) => (pos ? clampPosition(pos, { width }, { width: innerWidth, height: innerHeight }) : pos));
     addEventListener('resize', onResize);
     return () => removeEventListener('resize', onResize);
-  }, []);
+  }, [width]);
 
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLElement>) => {
@@ -84,22 +98,22 @@ export function useDraggable(onDragStart?: () => void) {
     }
     setPosition((pos) => {
       try {
-        if (pos) localStorage.setItem(STORAGE_KEY, JSON.stringify(pos));
+        if (pos) localStorage.setItem(key, JSON.stringify(pos));
       } catch {
         // Brak localStorage — pozycja zostaje do zamknięcia overlaya.
       }
       return pos;
     });
-  }, []);
+  }, [key]);
 
   const reset = useCallback(() => {
     setPosition(null);
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(key);
     } catch {
       // nic
     }
-  }, []);
+  }, [key]);
 
   const style = position ? { left: position.x, top: position.y, right: 'auto' as const } : undefined;
 

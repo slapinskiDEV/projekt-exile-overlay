@@ -25,6 +25,12 @@ describe('mergeSettings', () => {
     expect(merged.shortcuts.askItem).toBe('Alt+C');
   });
 
+  it('keeps a known panel layout and falls back to classic', () => {
+    expect(mergeSettings({ panelLayout: 'drawer', panelSide: 'left' })).toMatchObject({ panelLayout: 'drawer', panelSide: 'left' });
+    expect(mergeSettings({ panelLayout: 'floating', panelSide: 'top' })).toMatchObject({ panelLayout: 'classic', panelSide: 'right' });
+    expect(mergeSettings({})).toMatchObject({ panelLayout: 'classic', panelSide: 'right' });
+  });
+
   it('never exposes the token publicly', () => {
     const pub = toPublicSettings({ ...DEFAULT_SETTINGS, tokenPlain: 'pex_secret', tokenEncrypted: 'x' });
     expect(JSON.stringify(pub)).not.toContain('pex_secret');

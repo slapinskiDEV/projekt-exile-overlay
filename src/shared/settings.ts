@@ -19,6 +19,9 @@ export interface StoredSettings {
   soundVolume: number;
   /** Zakończone kontrakty schowane przez gracza w zakładce „Moje” (0.3.4). */
   hiddenContracts: string[];
+  /** Układ panelu nad grą (0.4.0) i krawędź ekranu dla paska bocznego. */
+  panelLayout: PanelLayoutId;
+  panelSide: PanelSide;
   profile: OverlayProfile | null;
   /** Token urządzenia zaszyfrowany `safeStorage` (base64). */
   tokenEncrypted: string | null;
@@ -50,6 +53,49 @@ export function clampVolume(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(100, Math.max(0, value))) : fallback;
 }
 
+/**
+ * Układy panelu (0.4.0) — te same kolory i czcionka, inne rozmieszczenie: gdzie stoi
+ * panel, jak duży jest i gdzie są zakładki.
+ */
+export const PANEL_LAYOUTS = [
+  {
+    id: 'classic',
+    label: 'Klasyczny',
+    hint: 'Pływające okno w rogu ekranu, zakładki pod paskiem. Przesuwasz je za tytuł.',
+  },
+  {
+    id: 'compact',
+    label: 'Kompaktowy',
+    hint: 'Wąskie okno z zakładkami w pasku tytułu i mniejszym tekstem — najmniej zasłania grę.',
+  },
+  {
+    id: 'sidebar',
+    label: 'Pasek boczny',
+    hint: 'Panel na całą wysokość przy krawędzi ekranu, zakładki w pionowej szynie, obszar na dole.',
+  },
+  {
+    id: 'drawer',
+    label: 'Dolna konsola',
+    hint: 'Szeroki pas u dołu ekranu z menu po lewej — kontrakty w kilku kolumnach naraz.',
+  },
+] as const;
+
+export type PanelLayoutId = (typeof PANEL_LAYOUTS)[number]['id'];
+export type PanelSide = 'left' | 'right';
+
+export function isPanelLayout(value: unknown): value is PanelLayoutId {
+  return PANEL_LAYOUTS.some((l) => l.id === value);
+}
+
+/** Układ do narysowania — nieznana albo brakująca wartość to układ klasyczny. */
+export function panelLayoutOf(value: unknown): PanelLayoutId {
+  return isPanelLayout(value) ? value : 'classic';
+}
+
+export function panelSideOf(value: unknown): PanelSide {
+  return value === 'left' ? 'left' : 'right';
+}
+
 /** Ile schowanych kontraktów pamiętamy — starsze i tak nie wracają w „Moje”. */
 export const MAX_HIDDEN_CONTRACTS = 200;
 
@@ -65,6 +111,8 @@ export const DEFAULT_SETTINGS: StoredSettings = {
   notificationSound: 'classic',
   soundVolume: 60,
   hiddenContracts: [],
+  panelLayout: 'classic',
+  panelSide: 'right',
   profile: null,
   tokenEncrypted: null,
   tokenPlain: null,
@@ -95,6 +143,8 @@ export function mergeSettings(raw: unknown): StoredSettings {
     hiddenContracts: Array.isArray(value.hiddenContracts)
       ? value.hiddenContracts.filter((id): id is string => typeof id === 'string').slice(-MAX_HIDDEN_CONTRACTS)
       : [],
+    panelLayout: panelLayoutOf(value.panelLayout),
+    panelSide: panelSideOf(value.panelSide),
     profile: value.profile && typeof value.profile === 'object' ? (value.profile as OverlayProfile) : null,
     tokenEncrypted: str(value.tokenEncrypted, null),
     tokenPlain: str(value.tokenPlain, null),

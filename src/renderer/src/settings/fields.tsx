@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NOTIFICATION_SOUNDS } from '@shared/settings';
+import { NOTIFICATION_SOUNDS, PANEL_LAYOUTS, panelLayoutOf, panelSideOf, type PanelLayoutId, type PanelSide } from '@shared/settings';
 import { GGG_DISCLAIMER, PAIRING_URL, SITE_URL, type AppState } from '@shared/ipc';
 import {
   DEFAULT_SHORTCUTS,
@@ -296,6 +296,70 @@ export function SoundToggle({ state }: { state: AppState }) {
           Odtwórz
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Miniatura układu: ekran gry i miejsce panelu. */
+export function LayoutPreview({ id, side = 'right' }: { id: PanelLayoutId; side?: PanelSide }) {
+  const docked = id === 'sidebar' || id === 'drawer';
+  const lines = id === 'drawer' ? 6 : id === 'compact' ? 4 : 6;
+  return (
+    <div className={`lp-screen lp-${id} ${side === 'left' ? 'lp-left' : ''}`} aria-hidden="true">
+      <div className="lp-panel">
+        {docked && <span className="lp-rail" />}
+        {id !== 'drawer' && <span className="lp-head" />}
+        {Array.from({ length: lines }, (_, i) => (
+          <span key={i} className="lp-line" />
+        ))}
+        {id === 'sidebar' && <span className="lp-status" />}
+      </div>
+    </div>
+  );
+}
+
+/** Wybór układu panelu nad grą (0.4.0) — zmiana działa od razu. */
+export function LayoutPicker({ state }: { state: AppState }) {
+  const layout = panelLayoutOf(state.settings.panelLayout);
+  const side = panelSideOf(state.settings.panelSide);
+  return (
+    <div className="stack">
+      <div className="layout-picker" role="radiogroup" aria-label="Układ panelu">
+        {PANEL_LAYOUTS.map((l) => (
+          <button
+            key={l.id}
+            role="radio"
+            aria-checked={layout === l.id}
+            className="layout-option"
+            onClick={() => void window.overlay.updateSettings({ panelLayout: l.id })}
+          >
+            <LayoutPreview id={l.id} side={side} />
+            <strong>{l.label}</strong>
+            <span className="small">{l.hint}</span>
+          </button>
+        ))}
+      </div>
+      {layout === 'sidebar' && (
+        <div className="row">
+          <span>Krawędź ekranu</span>
+          <div className="segmented" role="radiogroup" aria-label="Krawędź ekranu">
+            {(['left', 'right'] as const).map((s) => (
+              <button
+                key={s}
+                role="radio"
+                aria-checked={side === s}
+                className={`request ${side === s ? 'active' : ''}`}
+                onClick={() => void window.overlay.updateSettings({ panelSide: s })}
+              >
+                {s === 'left' ? 'Lewa' : 'Prawa'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <p className="hint">
+        Zmiana działa od razu — otwórz panel ({state.settings.shortcuts.togglePanel}), żeby zobaczyć nowy wygląd.
+      </p>
     </div>
   );
 }

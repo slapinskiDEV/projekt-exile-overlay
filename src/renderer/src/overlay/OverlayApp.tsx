@@ -12,9 +12,27 @@ import { ThreadDetail } from './ThreadDetail';
 import { AskForm } from './AskForm';
 import { Toasts } from './Toasts';
 import { Interactive } from '../components/Interactive';
-import { useDraggable } from '../lib/use-draggable';
+import { STORAGE_KEY, useDraggable } from '../lib/use-draggable';
+import { panelLayoutOf, panelSideOf, type PanelLayoutId } from '@shared/settings';
 
 export type Tab = 'requests' | 'mine' | 'questions';
+
+const TABS: { id: Tab; label: string; icon: string }[] = [
+  { id: 'requests', label: 'Kontrakty', icon: '⚔' },
+  { id: 'mine', label: 'Moje', icon: '★' },
+  { id: 'questions', label: 'Pytania', icon: '?' },
+];
+
+/**
+ * Układy panelu (0.4.0). Przesuwać da się tylko pływające okna — pasek boczny i dolna
+ * konsola są przyklejone do krawędzi ekranu. `width` służy do przycinania pozycji.
+ */
+const LAYOUT_DRAG: Record<PanelLayoutId, { draggable: boolean; key: string; width: number }> = {
+  classic: { draggable: true, key: STORAGE_KEY, width: 690 },
+  compact: { draggable: true, key: `${STORAGE_KEY}.compact`, width: 460 },
+  sidebar: { draggable: false, key: `${STORAGE_KEY}.sidebar`, width: 600 },
+  drawer: { draggable: false, key: `${STORAGE_KEY}.drawer`, width: 1200 },
+};
 
 export type Screen =
   | { kind: 'tab' }
@@ -67,7 +85,7 @@ export function OverlayApp() {
       const rect = document.querySelector('.panel')?.getBoundingClientRect();
       console.info(
         '[pe] panel',
-        JSON.stringify({ rect: rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null, viewport: [innerWidth, innerHeight] }),
+        JSON.stringify({ layout: document.documentElement.dataset.layout, rect: rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null, viewport: [innerWidth, innerHeight] }),
       );
     });
     return () => cancelAnimationFrame(frame);
@@ -75,13 +93,23 @@ export function OverlayApp() {
 
   // Hook przed wcześniejszym `return` — inaczej przy pierwszym stanie React wywraca
   // nakładkę (różna liczba hooków; tak zepsuło się Alt+H w 0.1.1).
-  const panelDrag = useDraggable(() => void window.overlay.setInteractive(true));
+  const layout = panelLayoutOf(state?.settings.panelLayout);
+  const side = panelSideOf(state?.settings.panelSide);
+  const dragConfig = LAYOUT_DRAG[layout];
+  const panelDrag = useDraggable(() => void window.overlay.setInteractive(true), dragConfig.key, dragConfig.width);
+
+  // Okienka powiadomień ustępują miejsca panelowi przyklejonemu do krawędzi.
+  useEffect(() => {
+    document.documentElement.dataset.layout = layout;
+    document.documentElement.dataset.side = side;
+  }, [layout, side]);
 
   if (!state) return null;
 
   const openContract = (id: string) => setScreen({ kind: 'contract', id });
   const back = () => setScreen({ kind: 'tab' });
   const where = areaLabel(state.area?.name ?? null, state.area?.level ?? null);
+  const league = state.settings.league ?? 'bez ligi';
 
   let body: ReactNode;
   if (state.updateRequired) {
@@ -137,23 +165,34 @@ export function OverlayApp() {
         }}
       />
       {state.panelVisible && (
-        <Interactive className="panel" style={panelDrag.style}>
+        <Interactive
+          className={`panel layout-${layout} side-${side}`}
+          style={dragConfig.draggable ? panelDrag.style : undefined}
+        >
           <div
-            className="panel-header draggable"
-            title="Przeciągnij, żeby przesunąć panel · dwuklik przywraca miejsce"
-            {...panelDrag.handlers}
+            className={`panel-brand ${dragConfig.draggable ? 'draggable' : ''}`}
+            title={dragConfig.draggable ? 'Przeciągnij, żeby przesunąć panel · dwuklik przywraca miejsce' : undefined}
+            {...(dragConfig.draggable ? panelDrag.handlers : {})}
           >
             <img src={logo} alt="" />
             <span className="title">Projekt Exile</span>
-            <span className="badge">{state.settings.league ?? 'bez ligi'}</span>
+            <span className="badge">{league}</span>
+          </div>
+          <div className="panel-actions">
             <button className="ghost" title="Ustawienia" onClick={() => void window.overlay.openSettings()}>
-              Ustawienia
+              <span className="btn-icon" aria-hidden="true">
+                ⚙
+              </span>
+              <span className="btn-label">Ustawienia</span>
             </button>
-            <button className="ghost" title="Ukryj (Esc)" onClick={hide}>
+            <button className="ghost" title="Ukryj (Esc)" aria-label="Ukryj" onClick={hide}>
               ✕
             </button>
           </div>
           <div className="panel-area">
+            <span className="area-chip league-chip" title="Liga">
+              {league}
+            </span>
             <span className={`area-chip ${where ? '' : 'unknown'}`} title="Obszar z logu gry">
               📍 {where ?? 'Obszar nieznany — wskaż Client.txt w ustawieniach'}
             </span>
@@ -186,18 +225,27 @@ export function OverlayApp() {
               </span>
             </div>
           )}
-          {screen.kind === 'tab' && !state.updateRequired && (
-            <div className="tabs">
-              <button className={tab === 'requests' ? 'active' : ''} onClick={() => setTab('requests')}>
-                Kontrakty
-              </button>
-              <button className={tab === 'mine' ? 'active' : ''} onClick={() => setTab('mine')}>
-                Moje
-              </button>
-              <button className={tab === 'questions' ? 'active' : ''} onClick={() => setTab('questions')}>
-                Pytania
-              </button>
-            </div>
+          {/* W układzie klasycznym zakładki są tylko na liście; w pozostałych to stałe menu. */}
+          {(screen.kind === 'tab' || layout !== 'classic') && !state.updateRequired && (
+            <nav className="tabs" aria-label="Zakładki">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  className={screen.kind === 'tab' && tab === t.id ? 'active' : ''}
+                  aria-current={screen.kind === 'tab' && tab === t.id ? 'page' : undefined}
+                  title={t.label}
+                  onClick={() => {
+                    setTab(t.id);
+                    setScreen({ kind: 'tab' });
+                  }}
+                >
+                  <span className="tab-icon" aria-hidden="true">
+                    {t.icon}
+                  </span>
+                  <span className="tab-label">{t.label}</span>
+                </button>
+              ))}
+            </nav>
           )}
           <div className="panel-body">{body}</div>
         </Interactive>
