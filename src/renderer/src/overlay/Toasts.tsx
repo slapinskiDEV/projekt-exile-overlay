@@ -6,6 +6,8 @@ import { playNotificationSound } from '../lib/sounds';
 const DURATION_MS = 6_000;
 /** „Przedłużyć?” wymaga decyzji — zostaje dłużej. */
 const EXPIRY_DURATION_MS = 20_000;
+/** Okienka, które zostają dłużej — trzeba je przeczytać albo podjąć decyzję. */
+const LONG_TYPES = new Set(['contract_expiry_warning', 'app_update', 'league_suggestion']);
 
 type Toast = { notification: OverlayNotification; status: string | null };
 
@@ -18,11 +20,14 @@ export function Toasts({
   sound,
   volume,
   onOpenContract,
+  onOpenPanel,
 }: {
   soundEnabled: boolean;
   sound: string;
   volume: number;
   onOpenContract: (id: string) => void;
+  /** Okienko bez kontraktu i adresu (np. nowa liga) — kliknięcie otwiera panel. */
+  onOpenPanel?: () => void;
 }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const soundRef = useRef({ soundEnabled, sound, volume });
@@ -33,7 +38,7 @@ export function Toasts({
       window.overlay.on('notification', (notification) => {
         setToasts((list) => [...list.filter((t) => t.notification.id !== notification.id), { notification, status: null }].slice(-4));
         if (soundRef.current.soundEnabled) playNotificationSound(soundRef.current.sound, soundRef.current.volume);
-        const ms = notification.type === 'contract_expiry_warning' || notification.type === 'app_update' ? EXPIRY_DURATION_MS : DURATION_MS;
+        const ms = LONG_TYPES.has(notification.type) ? EXPIRY_DURATION_MS : DURATION_MS;
         setTimeout(() => setToasts((list) => list.filter((t) => t.notification.id !== notification.id)), ms);
       }),
     [],
@@ -60,6 +65,7 @@ export function Toasts({
                 dismiss(notification.id);
                 if (contractId) onOpenContract(contractId);
                 else if (notification.url) void window.overlay.openExternal(notification.url);
+                else if (notification.type === 'league_suggestion') onOpenPanel?.();
               }}
             >
               <div className="toast-title">{notification.title}</div>

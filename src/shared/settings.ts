@@ -22,6 +22,8 @@ export interface StoredSettings {
   /** Układ panelu nad grą (0.4.0) i krawędź ekranu dla paska bocznego. */
   panelLayout: PanelLayoutId;
   panelSide: PanelSide;
+  /** Nowa liga, przy której gracz kliknął „Zostaję” (0.5.0) — nie proponujemy jej ponownie. */
+  dismissedLeague: string | null;
   profile: OverlayProfile | null;
   /** Token urządzenia zaszyfrowany `safeStorage` (base64). */
   tokenEncrypted: string | null;
@@ -113,6 +115,7 @@ export const DEFAULT_SETTINGS: StoredSettings = {
   hiddenContracts: [],
   panelLayout: 'classic',
   panelSide: 'right',
+  dismissedLeague: null,
   profile: null,
   tokenEncrypted: null,
   tokenPlain: null,
@@ -145,6 +148,7 @@ export function mergeSettings(raw: unknown): StoredSettings {
       : [],
     panelLayout: panelLayoutOf(value.panelLayout),
     panelSide: panelSideOf(value.panelSide),
+    dismissedLeague: str(value.dismissedLeague, null),
     profile: value.profile && typeof value.profile === 'object' ? (value.profile as OverlayProfile) : null,
     tokenEncrypted: str(value.tokenEncrypted, null),
     tokenPlain: str(value.tokenPlain, null),

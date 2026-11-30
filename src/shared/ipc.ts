@@ -14,6 +14,7 @@ import type {
   ThreadDetailResponse,
   ThreadsResponse,
 } from './api-types';
+import type { LeagueSuggestion } from './league-suggestion';
 import type { AreaInfo } from './log-parser';
 import type { PublicSettings } from './settings';
 import type { ShortcutAction, ShortcutMap } from './shortcuts';
@@ -51,6 +52,8 @@ export interface AppState {
   updateRequired: { minVersion: string } | null;
   /** Nowa wersja znaleziona w tle (0.3.6) — pasek w panelu i okienko nad grą. */
   updateAvailable: string | null;
+  /** Wystartowała nowa liga, a gracz ma wybraną starą (0.5.0) — pasek w panelu. */
+  leagueSuggestion: LeagueSuggestion | null;
   panelVisible: boolean;
   log: { status: 'idle' | 'watching' | 'missing'; path: string | null };
   /** Błędy rejestracji skrótów (zajęte przez inną aplikację). */

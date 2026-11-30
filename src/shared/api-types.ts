@@ -60,6 +60,11 @@ export interface VersionResponse {
 
 export interface LeaguesResponse {
   leagues: Array<{ id: string; name: string }>;
+  /**
+   * Bieżąca liga wyzwań i jej wersja hardcore (overlay 0.5.0 proponuje przełączenie).
+   * Opcjonalne — starszy serwer go nie wysyła.
+   */
+  current?: { softcore: string | null; hardcore: string | null };
 }
 
 export interface CategoriesResponse {

@@ -11,6 +11,7 @@ import { ThreadList } from './ThreadList';
 import { ThreadDetail } from './ThreadDetail';
 import { AskForm } from './AskForm';
 import { Toasts } from './Toasts';
+import { LeagueBanner } from './LeagueBanner';
 import { Interactive } from '../components/Interactive';
 import { STORAGE_KEY, useDraggable } from '../lib/use-draggable';
 import { panelLayoutOf, panelSideOf, type PanelLayoutId } from '@shared/settings';
@@ -110,6 +111,8 @@ export function OverlayApp() {
   const back = () => setScreen({ kind: 'tab' });
   const where = areaLabel(state.area?.name ?? null, state.area?.level ?? null);
   const league = state.settings.league ?? 'bez ligi';
+  const showUpdate = Boolean(state.updateAvailable) && !updateDismissed && !state.updateRequired;
+  const showLeague = Boolean(state.leagueSuggestion && state.settings.league) && !state.updateRequired;
 
   let body: ReactNode;
   if (state.updateRequired) {
@@ -163,6 +166,7 @@ export function OverlayApp() {
           void window.overlay.setPanelVisible(true);
           openContract(id);
         }}
+        onOpenPanel={() => void window.overlay.setPanelVisible(true)}
       />
       {state.panelVisible && (
         <Interactive
@@ -203,26 +207,33 @@ export function OverlayApp() {
             )}
             {!state.paired && <span className="area-chip warn">tryb podglądu</span>}
           </div>
-          {state.updateAvailable && !updateDismissed && !state.updateRequired && (
-            <div className="update-bar" role="status">
-              <span>
-                ⬆ Nowa wersja <strong>{state.updateAvailable}</strong>
-              </span>
-              <span className="row tight">
-                <button
-                  className="primary small-button"
-                  disabled={installing}
-                  onClick={() => {
-                    setInstalling(true);
-                    void window.overlay.installUpdate();
-                  }}
-                >
-                  {installing ? 'Pobieranie…' : 'Zainstaluj'}
-                </button>
-                <button className="ghost small-button" onClick={() => setUpdateDismissed(true)}>
-                  Później
-                </button>
-              </span>
+          {(showUpdate || showLeague) && (
+            <div className="panel-notices">
+              {showLeague && state.leagueSuggestion && state.settings.league && (
+                <LeagueBanner suggestion={state.leagueSuggestion} current={state.settings.league} />
+              )}
+              {showUpdate && (
+                <div className="update-bar" role="status">
+                  <span>
+                    ⬆ Nowa wersja <strong>{state.updateAvailable}</strong>
+                  </span>
+                  <span className="row tight">
+                    <button
+                      className="primary small-button"
+                      disabled={installing}
+                      onClick={() => {
+                        setInstalling(true);
+                        void window.overlay.installUpdate();
+                      }}
+                    >
+                      {installing ? 'Pobieranie…' : 'Zainstaluj'}
+                    </button>
+                    <button className="ghost small-button" onClick={() => setUpdateDismissed(true)}>
+                      Później
+                    </button>
+                  </span>
+                </div>
+              )}
             </div>
           )}
           {/* W układzie klasycznym zakładki są tylko na liście; w pozostałych to stałe menu. */}

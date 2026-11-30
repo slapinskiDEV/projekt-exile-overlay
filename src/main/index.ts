@@ -15,6 +15,8 @@ import {
 } from 'electron';
 import { parseItemText } from '@shared/poe-item';
 import { isBelowMinVersion } from '@shared/version';
+import type { LeaguesResponse } from '@shared/api-types';
+import { leagueSuggestionNotice, suggestLeague } from '@shared/league-suggestion';
 import { SHORTCUT_LABELS, validateShortcuts, type ShortcutAction } from '@shared/shortcuts';
 import {
   MAX_HIDDEN_CONTRACTS,
@@ -71,6 +73,7 @@ const runtime: Omit<AppState, 'version' | 'settings' | 'paired'> = {
   character: null,
   updateRequired: null,
   updateAvailable: null,
+  leagueSuggestion: null,
   panelVisible: false,
   log: { status: 'idle', path: null },
   shortcutErrors: {},
@@ -284,6 +287,63 @@ function handleRevoked() {
   openMainWindow('setup', 'step=pair');
 }
 
+// --- nowa liga (0.5.0) -------------------------------------------------------------------
+
+/** Pierwsze sprawdzenie chwilę po starcie, potem co 30 min. */
+const LEAGUE_FIRST_CHECK_MS = 15_000;
+const LEAGUE_CHECK_MS = 30 * 60 * 1000;
+let leagueTimer: NodeJS.Timeout | null = null;
+let lastLeagues: LeaguesResponse | null = null;
+/** Okienko nad grą raz na ligę w tym uruchomieniu. */
+const announcedLeagues = new Set<string>();
+
+function startLeagueChecks() {
+  if (leagueTimer) return;
+  leagueTimer = setTimeout(() => {
+    void checkLeagues();
+    leagueTimer = setInterval(() => void checkLeagues(), LEAGUE_CHECK_MS);
+  }, LEAGUE_FIRST_CHECK_MS);
+}
+
+async function checkLeagues() {
+  const settings = store.get();
+  if (!settings.setupDone || !settings.league) return;
+  try {
+    const result = await api.leagues();
+    if (!result.ok) {
+      diag('leagues:failed', { status: result.error.status, error: result.error.error });
+      return;
+    }
+    lastLeagues = result.data;
+    refreshLeagueSuggestion();
+  } catch (error) {
+    diag('leagues:failed', { message: error instanceof Error ? error.message.slice(0, 500) : String(error) });
+  }
+}
+
+/** Po odpowiedzi serwera i po każdej zmianie ustawień (wybór ligi, „Zostaję”). */
+function refreshLeagueSuggestion() {
+  const settings = store.get();
+  const suggestion = settings.setupDone ? suggestLeague(settings.league, lastLeagues, settings.dismissedLeague) : null;
+  const changed = JSON.stringify(suggestion) !== JSON.stringify(runtime.leagueSuggestion);
+  runtime.leagueSuggestion = suggestion;
+  if (changed) broadcastState();
+  if (!suggestion || !settings.league || announcedLeagues.has(suggestion.league)) return;
+  announcedLeagues.add(suggestion.league);
+  diag('leagues:suggest', { from: settings.league, to: suggestion.league, ended: suggestion.ended });
+  const notice = leagueSuggestionNotice(suggestion, settings.league, settings.shortcuts.togglePanel);
+  send(overlay, 'notification', {
+    id: `league-${suggestion.league}`,
+    type: 'league_suggestion',
+    title: notice.title,
+    message: notice.message,
+    url: '',
+    isRead: false,
+    createdAt: new Date().toISOString(),
+    contractId: null,
+  });
+}
+
 // --- IPC ----------------------------------------------------------------------------------
 
 function str(value: unknown, max = 20_000): string {
@@ -317,6 +377,9 @@ const handlers: OverlayApi = {
       if ('soundVolume' in patch) allowed.soundVolume = clampVolume(patch.soundVolume, store.get().soundVolume);
       if (isPanelLayout(patch.panelLayout)) allowed.panelLayout = patch.panelLayout;
       if (patch.panelSide === 'left' || patch.panelSide === 'right') allowed.panelSide = patch.panelSide;
+      if ('dismissedLeague' in patch) {
+        allowed.dismissedLeague = typeof patch.dismissedLeague === 'string' ? patch.dismissedLeague.slice(0, 120) : null;
+      }
       if (Array.isArray(patch.hiddenContracts)) {
         allowed.hiddenContracts = patch.hiddenContracts
           .filter((id): id is string => typeof id === 'string' && id.length <= 64)
@@ -326,6 +389,7 @@ const handlers: OverlayApi = {
     const pathChanged = 'clientTxtPath' in allowed && allowed.clientTxtPath !== store.get().clientTxtPath;
     store.update(allowed);
     if (pathChanged && store.get().privacyAccepted) startWatcher();
+    refreshLeagueSuggestion();
     broadcastState();
     return state();
   },
@@ -341,6 +405,7 @@ const handlers: OverlayApi = {
     applyShortcuts();
     startWatcher();
     startNotifications();
+    void checkLeagues();
     broadcastState();
     mainWindow?.close();
     return state();
@@ -636,6 +701,7 @@ async function start() {
   });
   void checkForUpdates(false);
   startBackgroundChecks();
+  startLeagueChecks();
 }
 
 app.on('second-instance', () => {
@@ -649,5 +715,6 @@ app.on('will-quit', () => {
   shortcuts?.dispose();
   watcher?.stop();
   stopNotifications();
+  if (leagueTimer) clearTimeout(leagueTimer);
   keySender.dispose();
 });

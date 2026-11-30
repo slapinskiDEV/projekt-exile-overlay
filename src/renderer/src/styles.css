@@ -470,8 +470,12 @@ textarea {
   grid-area: area;
 }
 
-.update-bar {
+/* Paski nad treścią (nowa liga, nowa wersja) — jeden obszar siatki we wszystkich układach. */
+.panel-notices {
   grid-area: update;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .tabs {
@@ -1609,6 +1613,31 @@ button.small-button {
   font-size: 19px;
 }
 
+/* --- pasek nowej ligi (0.5.0) ------------------------------------------------------ */
+
+.league-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 14px;
+  background: color-mix(in srgb, var(--gold) 14%, var(--bg-2));
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.league-bar strong {
+  color: var(--gold-2);
+}
+
+.layout-compact .league-bar {
+  padding: 4px 10px;
+  font-size: 16px;
+}
+
 /* --- 0.3.7: mniej naraz — listwa, prostsze karty, liczby w podglądzie --------------- */
 
 .list-toolbar {
@@ -1965,7 +1994,7 @@ button.small-button {
 .layout-drawer .panel-brand,
 .layout-drawer .tabs,
 .layout-drawer .panel-area,
-.layout-drawer .update-bar,
+.layout-drawer .panel-notices,
 .layout-drawer .panel-actions {
   border-right: 1px solid var(--border);
   background: var(--bg-2);
@@ -2017,10 +2046,18 @@ button.small-button {
   max-width: 100%;
 }
 
-.layout-drawer .update-bar {
+.layout-drawer .update-bar,
+.layout-drawer .league-bar {
   flex-direction: column;
   align-items: flex-start;
+}
+
+.layout-drawer .update-bar {
   border-top: 1px solid color-mix(in srgb, var(--green) 45%, transparent);
+}
+
+.layout-drawer .league-bar {
+  border-top: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
 }
 
 .layout-drawer .panel-actions {

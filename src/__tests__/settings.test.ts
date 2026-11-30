@@ -31,6 +31,12 @@ describe('mergeSettings', () => {
     expect(mergeSettings({})).toMatchObject({ panelLayout: 'classic', panelSide: 'right' });
   });
 
+  it('keeps a dismissed league as a string or null (0.5.0)', () => {
+    expect(mergeSettings({ dismissedLeague: 'Fate' }).dismissedLeague).toBe('Fate');
+    expect(mergeSettings({ dismissedLeague: 7 }).dismissedLeague).toBeNull();
+    expect(mergeSettings({}).dismissedLeague).toBeNull();
+  });
+
   it('never exposes the token publicly', () => {
     const pub = toPublicSettings({ ...DEFAULT_SETTINGS, tokenPlain: 'pex_secret', tokenEncrypted: 'x' });
     expect(JSON.stringify(pub)).not.toContain('pex_secret');
