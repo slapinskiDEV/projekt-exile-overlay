@@ -9,6 +9,7 @@ import {
   type ShortcutAction,
   type ShortcutMap,
 } from '@shared/shortcuts';
+import { CHANGELOG } from '@shared/changelog';
 import { useAction, useApi } from '../lib/hooks';
 import { playNotificationSound } from '../lib/sounds';
 
@@ -365,6 +366,7 @@ export function LayoutPicker({ state }: { state: AppState }) {
 }
 
 export function About({ state }: { state: AppState }) {
+  const [changelogOpen, setChangelogOpen] = useState(false);
   return (
     <div className="stack">
       <p>
@@ -372,9 +374,47 @@ export function About({ state }: { state: AppState }) {
       </p>
       <p className="disclaimer">{GGG_DISCLAIMER}</p>
       <div className="row">
+        <button onClick={() => setChangelogOpen((open) => !open)} aria-expanded={changelogOpen}>
+          {changelogOpen ? 'Schowaj listę zmian' : 'Co nowego'}
+        </button>
         <button onClick={() => void window.overlay.openExternal(SITE_URL)}>projektexile.pl</button>
         <button onClick={() => void window.overlay.checkForUpdates()}>Sprawdź aktualizacje</button>
       </div>
+      {changelogOpen && <Changelog version={state.version} />}
+    </div>
+  );
+}
+
+const CHANGE_LABEL = { new: 'Nowość', fix: 'Poprawka' } as const;
+
+/** Lista zmian w kolejnych wersjach, najnowsza na górze; starsze po kliknięciu. */
+export function Changelog({ version }: { version: string }) {
+  const [showAll, setShowAll] = useState(false);
+  const entries = showAll ? CHANGELOG : CHANGELOG.slice(0, 3);
+  return (
+    <div className="changelog stack" aria-label="Co nowego">
+      {entries.map((entry) => (
+        <div key={entry.version} className="card changelog-entry">
+          <p className="changelog-head">
+            <strong>Wersja {entry.version}</strong>
+            {entry.version === version && <span className="badge green">Twoja wersja</span>}
+            <span className="muted small">{entry.date.split('-').reverse().join('.')}</span>
+          </p>
+          <ul className="changelog-list">
+            {entry.changes.map((change) => (
+              <li key={change.text}>
+                <span className={`badge ${change.kind === 'new' ? 'gold' : ''}`}>{CHANGE_LABEL[change.kind]}</span>{' '}
+                {change.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {CHANGELOG.length > 3 && (
+        <button className="ghost" onClick={() => setShowAll((all) => !all)}>
+          {showAll ? 'Pokaż tylko najnowsze' : `Pokaż starsze wersje (${CHANGELOG.length - 3})`}
+        </button>
+      )}
     </div>
   );
 }

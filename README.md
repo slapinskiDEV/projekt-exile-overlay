@@ -42,7 +42,8 @@
 | **2. Połącz konto** | Na [projektexile.pl → Ustawienia → „Połącz overlay”](https://projektexile.pl/profile/settings#overlay) wygeneruj kod i wpisz go w overlayu. Bez konta działa **podgląd** próśb. |
 | **3. Graj** | **Alt+H** — lista próśb, **Alt+P** — poproś o pomoc, **Alt+O** — zaoferuj pomoc, **Alt+C** — zapytaj o przedmiot pod kursorem. |
 
-Overlay sam sprawdza aktualizacje przy starcie i pyta, czy zainstalować nową wersję.
+Overlay sam sprawdza aktualizacje przy starcie i pyta, czy zainstalować nową wersję. Co się
+zmieniło w każdej wersji, zobaczysz w **Ustawienia → O aplikacji → Co nowego**.
 Gdy aktualizacja się nie uda, okienko pokaże powód i przycisk **Pobierz ze strony** —
 wystarczy uruchomić nowy instalator na obecną wersję, ustawienia zostaną.
 
@@ -187,7 +188,9 @@ npm run dist         # instalator NSIS do dist/ (na Windows)
 
 #### Wydanie
 
-1. Podnieś `version` w `package.json` i zrób commit.
+1. Podnieś `version` w `package.json`, dopisz wpis na górze `src/shared/changelog.ts`
+   („Co nowego” w ustawieniach — prostym językiem, dla graczy; test pilnuje, żeby wpis był)
+   i zrób commit.
 2. `git tag vX.Y.Z && git push origin main vX.Y.Z`.
 3. Workflow `Release` zbuduje instalator na `windows-latest` i opublikuje go w Releases
    razem z `latest.yml` (z niego korzysta automatyczna aktualizacja).

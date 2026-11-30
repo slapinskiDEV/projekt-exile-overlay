@@ -2243,3 +2243,26 @@ html[data-layout='sidebar'][data-side='right'] .toasts {
 .lp-drawer .lp-line {
   height: 10px;
 }
+
+/* Co nowego (lista zmian w Ustawieniach) */
+.changelog-entry {
+  padding: 10px 12px;
+}
+.changelog-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.changelog-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.4;
+}
+.changelog-list .badge {
+  margin-right: 4px;
+}
