@@ -1,16 +1,23 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import type { ApiClient } from './api';
+import { reconnectDelay } from './backoff';
+import { diag } from './diag-log';
 
 /**
  * Realtime Supabase: nasłuch nowych wierszy `user_notifications` tego gracza. Każde
  * zdarzenie tylko przyspiesza pobranie powiadomień przez API — przy dowolnym błędzie
  * zostaje zwykłe odpytywanie co kilkadziesiąt sekund.
+ *
+ * Ponowne próby (0.5.0): odstęp rośnie od 60 s do 15 min z losowym rozrzutem
+ * (`reconnectDelay`) i wraca do 60 s po udanym `SUBSCRIBED`.
  */
 export class RealtimeNotifications {
   private client: SupabaseClient | null = null;
   private channel: RealtimeChannel | null = null;
   private refreshTimer: NodeJS.Timeout | null = null;
   private stopped = false;
+  /** Nieudane próby z rzędu — od nich zależy odstęp do następnej. */
+  private failures = 0;
 
   constructor(
     private readonly api: Pick<ApiClient, 'realtime'>,
@@ -21,7 +28,11 @@ export class RealtimeNotifications {
     this.stopped = false;
     try {
       const result = await this.api.realtime();
-      if (!result.ok || this.stopped) return;
+      if (this.stopped) return;
+      if (!result.ok) {
+        this.retryLater();
+        return;
+      }
       const { url, publishableKey, accessToken, expiresAt, userId } = result.data;
 
       this.client = createClient(url, publishableKey, {
@@ -36,15 +47,25 @@ export class RealtimeNotifications {
           () => this.onInsert(),
         )
         .subscribe((status) => {
-          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            // Zostaje odpytywanie; nowe połączenie za minutę.
+          if (status === 'SUBSCRIBED') {
+            this.failures = 0;
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            // Zostaje odpytywanie; nowe połączenie po odstępie z rozrzutem.
             void this.restartLater();
           }
         });
       this.scheduleRefresh(Math.max(30_000, new Date(expiresAt).getTime() - Date.now() - 60_000));
     } catch {
-      this.scheduleRefresh(60_000);
+      this.retryLater();
     }
+  }
+
+  private retryLater() {
+    if (this.stopped) return;
+    const ms = reconnectDelay(this.failures);
+    this.failures += 1;
+    diag('realtime:retry', { attempt: this.failures, inSeconds: Math.round(ms / 1000) });
+    this.scheduleRefresh(ms);
   }
 
   private scheduleRefresh(ms: number) {
@@ -61,7 +82,7 @@ export class RealtimeNotifications {
     }
     const result = await this.api.realtime();
     if (!result.ok) {
-      this.scheduleRefresh(60_000);
+      this.retryLater();
       return;
     }
     try {
@@ -76,7 +97,7 @@ export class RealtimeNotifications {
     if (this.stopped) return;
     await this.stop();
     this.stopped = false;
-    this.scheduleRefresh(60_000);
+    this.retryLater();
   }
 
   async stop(): Promise<void> {
