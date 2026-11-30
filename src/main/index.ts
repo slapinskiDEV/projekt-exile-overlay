@@ -215,7 +215,7 @@ function applyShortcuts() {
 }
 
 /**
- * Skrót zajęty przez inną aplikację (np. CapCut bierze Alt+H) — bez tego gracz widzi
+ * Skrót zajęty przez inną aplikację — bez tego gracz widzi
  * tylko, że nakładka „nie działa”. Mówimy wprost, który skrót i gdzie go zmienić.
  */
 function warnAboutTakenShortcuts() {

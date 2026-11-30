@@ -46,6 +46,10 @@ Overlay sam sprawdza aktualizacje przy starcie i pyta, czy zainstalować nową w
 Gdy aktualizacja się nie uda, okienko pokaże powód i przycisk **Pobierz ze strony** —
 wystarczy uruchomić nowy instalator na obecną wersję, ustawienia zostaną.
 
+**Nowa liga (od 0.5.0):** gdy wystartuje nowa liga, a w overlayu masz wybraną starą,
+zobaczysz okienko nad grą i pasek w panelu z przyciskami **„Przełącz na …”** i
+**„Zostaję”** — lista kontraktów nie zostanie pusta po starcie ligi.
+
 **Oferty i zapłata (od 0.2.0):** oprócz próśb możesz **zaoferować pomoc** („Pomogę zabić
 Arbitra”) z liczbą miejsc — gracze dołączają jak do party. Przy prośbie i ofercie można
 podać **zapłatę w currency z gry** (od osoby). Zapłata odbywa się w grze, poza serwisem —
@@ -92,10 +96,10 @@ Skróty zmienisz w ustawieniach (ikona w zasobniku systemowym → Ustawienia).
 **Jedno naciśnięcie to najwyżej jedna akcja w grze.**
 
 > [!TIP]
-> Skrót nic nie robi albo otwiera inny program (np. **CapCut zajmuje Alt+H**)? Ten sam
-> skrót może mieć tylko jedna aplikacja. Ustaw inny w ustawieniach overlaya albo zamknij
-> program, który go zajmuje. Od wersji 0.1.3 overlay sam pokazuje powiadomienie, gdy
-> skrót jest zajęty. Panel otworzysz też z menu ikony w zasobniku: „Pokaż / ukryj panel”.
+> Skrót nic nie robi albo robi coś innego? Może go zajmować inny program albo jest
+> przypisany w ustawieniach klawiszy samej gry (**Options → Input**).
+> Ustaw inny skrót w ustawieniach overlaya albo zmień przypisanie w grze. Od wersji 0.1.3
+> overlay sam pokazuje powiadomienie, gdy skrót zajmuje inna aplikacja. Panel otworzysz też z menu ikony w zasobniku: „Pokaż / ukryj panel”.
 
 Panel nie zabiera grze klawiatury przy otwarciu — gra zostaje aktywna. Żeby pisać
 w panelu, kliknij w niego.
@@ -235,6 +239,16 @@ Wybory podjęte przy MVP (do zmiany, jeśli się nie sprawdzą):
   odpytywanie. Przy pierwszym pobraniu pokazywane są najwyżej 3 najnowsze nieprzeczytane.
   Pokazane okienkiem są oznaczane jako przeczytane (także na stronie). Okienko znika po
   6 s, pytanie „przedłużyć?” po 20 s.
+- **Ponowne łączenie z Realtime (od 0.5.0):** po błędzie połączenia overlay czeka 60 s,
+  a przy kolejnych błędach dwa razy dłużej, do 15 min, z losowym rozrzutem ±30%; po
+  udanym połączeniu wraca do 60 s. Na starcie ligi serwer może dojść do limitu połączeń —
+  setki overlayów ponawiających równo co minutę tylko by to pogłębiały. Odpytywanie co
+  25 s działa niezależnie od Realtime.
+- **Podpowiedź nowej ligi (od 0.5.0):** lista lig (`/leagues`) jest sprawdzana ~15 s po
+  starcie i potem co 30 min. Serwer w opcjonalnym polu `current` podaje świeżo
+  wystartowaną ligę (softcore i hardcore); gracz z ligą hardcore dostaje propozycję
+  hardcore. „Zostaję” zapamiętuje odmowę dla tej ligi, okienko nad grą pojawia się raz
+  na ligę w jednym uruchomieniu.
 - **Token** szyfrowany `safeStorage`; jeśli system nie udostępnia szyfrowania — zapis
   jawnym tekstem (tylko w profilu użytkownika).
 - **Aktualizacje:** sprawdzenie przy starcie i z zasobnika; po „Zainstaluj” pobranie
