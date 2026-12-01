@@ -17,6 +17,25 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.5.1',
+    date: '2026-12-01',
+    changes: [
+      { kind: 'fix', text: 'Cały overlay ma jedną czcionkę — tę samą co strona. Drobne napisy są wyraźniejsze.' },
+      {
+        kind: 'fix',
+        text: 'Karta przedmiotu bez zbędnych słów: nad affiksem tylko „Prefiks T2” albo „Sufiks T4” (i „Esencja”, gdy mod jest z esencji), bez nazw affiksów, tagów i dopisków typu Corrupted czy Fractured. Pełny tekst dalej jest pod „Kopiuj tekst”.',
+      },
+      {
+        kind: 'fix',
+        text: 'Formularz prośby i oferty mieści się bez przewijania: zapłata jest zaraz pod pytaniem, a obszar overlay bierze z gry sam — widać go w nagłówku panelu.',
+      },
+      {
+        kind: 'fix',
+        text: 'W podglądzie kontraktu najpierw widać zapłatę i to, co możesz zrobić; obszar autora jest małym drukiem.',
+      },
+    ],
+  },
+  {
     version: '0.5.0',
     date: '2026-11-30',
     changes: [
