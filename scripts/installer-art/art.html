@@ -58,6 +58,42 @@
   .header img { width: 44px; height: 44px; image-rendering: pixelated; }
   .header .name { font-size: 18px; line-height: 1; color: #e6c14a; text-align: right; white-space: nowrap; letter-spacing: 0.02em; }
   .header .name span { display: block; color: #e6e6e6; font-size: 16px; }
+
+  /* --- Własne okno instalatora 600 × 360: grafika 220 px po lewej, strona 380 px --- */
+  .art {
+    position: relative;
+    width: 220px;
+    height: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 46px;
+    background:
+      radial-gradient(ellipse 90% 45% at 50% 32%, rgba(201, 120, 40, 0.3), transparent 70%),
+      linear-gradient(180deg, #1d1812 0%, #0f0d0a 60%, #070605 100%);
+    border-right: 1px solid rgba(201, 162, 39, 0.55);
+  }
+  .art img { width: 136px; height: 136px; image-rendering: pixelated; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.8)); }
+  .art .name { margin-top: 16px; font-size: 30px; line-height: 1; color: #e6c14a; text-shadow: 0 2px 0 #000; }
+  .art .sub { font-size: 24px; line-height: 1; margin-top: 2px; }
+  .art .site { position: absolute; bottom: 14px; font-size: 15px; color: #6f6f6f; }
+
+  .page { width: 344px; height: 225px; background: #0b0b0b; padding: 40px 0 0 30px; }
+  .kicker { font-size: 15px; color: #c9a227; letter-spacing: 0.18em; }
+  .title { font-size: 38px; line-height: 1; margin-top: 6px; color: #f1f1f1; }
+  .title b { font-weight: 400; color: #e6c14a; }
+  .lead { margin-top: 14px; font-size: 18px; line-height: 1.25; color: #b9b9b9; width: 300px; }
+
+  .close { width: 36px; height: 36px; background: #0b0b0b; color: #8a8a8a; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+
+  .button { width: 220px; height: 48px; display: flex; align-items: center; justify-content: center; background: #c9a227; color: #111; font-size: 28px; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25); }
+
+  .note { width: 380px; height: 56px; background: #0b0b0b; color: #6f6f6f; font-size: 14px; line-height: 1.3; text-align: center; padding-top: 10px; white-space: nowrap; }
+  .art, .page, .close, .button, .note, .progress { overflow: hidden; }
+
+  .progress { width: 380px; height: 180px; background: #0b0b0b; padding: 70px 0 0 40px; }
+  .progress .title { font-size: 34px; }
+  .progress .lead { margin-top: 10px; font-size: 17px; }
 </style>
 </head>
 <body>
@@ -72,6 +108,25 @@
   <div class="header" id="header">
     <div class="name">Projekt Exile<span>Overlay</span></div>
     <img src="../../src/renderer/src/assets/logo.png" alt="" />
+  </div>
+
+  <div class="art" id="art">
+    <img src="../../src/renderer/src/assets/logo.png" alt="" />
+    <div class="name">Projekt Exile</div>
+    <div class="sub">Overlay</div>
+    <div class="site">projektexile.pl</div>
+  </div>
+  <div class="page" id="welcome">
+    <div class="kicker">INSTALATOR OVERLAYA</div>
+    <div class="title"><b>Pomoc graczy</b><br />prosto w grze</div>
+    <div class="lead">Kontrakty, pytania i karta przedmiotu w Path of Exile 2 — bez wychodzenia z&nbsp;gry.</div>
+  </div>
+  <div class="close" id="close">✕</div>
+  <div class="button" id="button">Zainstaluj</div>
+  <div class="note" id="note">Tylko dla Twojego konta · bez uprawnień administratora<br />Instalując, akceptujesz licencję MIT.</div>
+  <div class="progress" id="progress">
+    <div class="title">Instaluję…</div>
+    <div class="lead">To potrwa kilka sekund. Potem overlay<br />sam się uruchomi.</div>
   </div>
 </body>
 </html>

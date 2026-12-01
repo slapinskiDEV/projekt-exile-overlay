@@ -17,6 +17,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.7.0',
+    date: '2026-12-02',
+    changes: [
+      {
+        kind: 'new',
+        text: 'Nowy instalator: jedno ciemne okno w stylu overlaya, przycisk „Zainstaluj” i złoty pasek postępu — po instalacji overlay uruchamia się sam.',
+      },
+    ],
+  },
+  {
     version: '0.6.2',
     date: '2026-12-02',
     changes: [

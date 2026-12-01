@@ -1,6 +1,6 @@
-// Grafiki instalatora (NSIS) w stylu nakładki: `npx electron scripts/installer-art/render.cjs`.
+// Grafiki instalatora (NSIS) w stylu nakładki — po zmianie art.html uruchom ponownie: `npx electron scripts/installer-art/render.cjs`.
 // Renderuje art.html czcionką serwisu i zapisuje 24-bitowe BMP do build/:
-// installerSidebar.bmp (164×314, ekrany powitania i końca) i installerHeader.bmp (150×57).
+// pasek i nagłówek deinstalatora oraz kawałki własnego okna instalatora (build/installer/).
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,6 +9,13 @@ const root = path.resolve(__dirname, '../..');
 const targets = [
   { id: 'sidebar', width: 164, height: 314, files: ['installerSidebar.bmp', 'uninstallerSidebar.bmp'] },
   { id: 'header', width: 150, height: 57, files: ['installerHeader.bmp'] },
+  // Własne okno instalatora (build/installer.nsh) — pliki w build/installer/.
+  { id: 'art', width: 220, height: 360, files: ['installer/art.bmp'] },
+  { id: 'welcome', width: 344, height: 225, files: ['installer/welcome.bmp'] },
+  { id: 'close', width: 36, height: 36, files: ['installer/close.bmp'] },
+  { id: 'button', width: 220, height: 48, files: ['installer/button.bmp'] },
+  { id: 'note', width: 380, height: 56, files: ['installer/note.bmp'] },
+  { id: 'progress', width: 380, height: 180, files: ['installer/progress.bmp'] },
 ];
 
 /** NativeImage (BGRA) → BMP 24-bit, wiersze od dołu — format, którego wymaga NSIS. */
@@ -42,7 +49,8 @@ function toBmp(image) {
 }
 
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 400, height: 500, webPreferences: { offscreen: true } });
+  fs.mkdirSync(path.join(root, 'build', 'installer'), { recursive: true });
+  const win = new BrowserWindow({ show: false, width: 700, height: 1600, webPreferences: { offscreen: true } });
   await win.loadFile(path.join(__dirname, 'art.html'));
   await win.webContents.executeJavaScript('document.fonts.ready.then(() => true)');
   await new Promise((r) => setTimeout(r, 300));

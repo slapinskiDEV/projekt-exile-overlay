@@ -23,7 +23,6 @@ win:
 nsis:
   oneClick: false
   perMachine: false
-  allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Projekt Exile Overlay
@@ -31,9 +30,9 @@ nsis:
   artifactName: Projekt-Exile-Overlay-Setup.${ext}
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
-  license: LICENSE
-  # Wygląd w stylu nakładki (0.6.1): grafiki ze scripts/installer-art, kolory
-  # i ekran powitalny w build/installer.nsh, cały instalator po polsku.
+  # Własne ciemne okno instalatora (0.7.0) — build/installer.nsh, grafiki ze
+  # scripts/installer-art. Bez strony licencji i wyboru folderu (informacja o licencji
+  # jest w oknie); paski i nagłówek zostają dla deinstalatora. Cały instalator po polsku.
   installerSidebar: build/installerSidebar.bmp
   uninstallerSidebar: build/uninstallerSidebar.bmp
   installerHeader: build/installerHeader.bmp
