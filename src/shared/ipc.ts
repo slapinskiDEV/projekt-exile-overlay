@@ -118,6 +118,8 @@ export interface OverlayApi {
   checkForUpdates(): Promise<void>;
   installUpdate(): Promise<void>;
   copyText(text: string): Promise<void>;
+  /** Tekst przedmiotu z gry ze schowka (Ctrl+C w grze) albo `null`, gdy go tam nie ma. */
+  readItemFromClipboard(): Promise<string | null>;
 }
 
 export type OverlayApiMethod = keyof OverlayApi;
@@ -168,6 +170,7 @@ export const OVERLAY_API_METHODS: OverlayApiMethod[] = [
   'checkForUpdates',
   'installUpdate',
   'copyText',
+  'readItemFromClipboard',
 ];
 
 /** Zdarzenia wysyłane z procesu głównego do interfejsu. */

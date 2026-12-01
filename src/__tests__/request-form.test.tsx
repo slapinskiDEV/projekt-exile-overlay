@@ -62,4 +62,22 @@ describe('RequestForm', () => {
     expect(sent).toMatchObject({ area: 'Przejście Zdrajcy', areaLevel: 22 });
     (window as unknown as { overlay: unknown }).overlay = overlay;
   });
+
+  it('przedmiot da się wkleić ze schowka w trakcie wypełniania (0.5.2)', async () => {
+    const overlay = (window as unknown as { overlay: unknown }).overlay;
+    let clip: string | null = null;
+    (window as unknown as { overlay: unknown }).overlay = new Proxy({} as Record<string, unknown>, {
+      get: (_t, key) => (key === 'readItemFromClipboard' ? async () => clip : () => new Promise(() => {})),
+    });
+    render(<RequestForm state={state} itemText={null} onBack={() => {}} onOpenContract={() => {}} />);
+    fireEvent.click(screen.getByText('📋 Wklej przedmiot ze schowka'));
+    expect(await screen.findByText(/W schowku nie ma przedmiotu z gry/)).toBeTruthy();
+    clip = 'Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n--------\nCorrupted';
+    fireEvent.click(screen.getByText('📋 Wklej przedmiot ze schowka'));
+    expect(await screen.findByText('Gale Loop')).toBeTruthy();
+    expect(screen.getByText('Skażony')).toBeTruthy();
+    fireEvent.click(screen.getByText('Usuń przedmiot'));
+    expect(screen.queryByText('Gale Loop')).toBeNull();
+    (window as unknown as { overlay: unknown }).overlay = overlay;
+  });
 });

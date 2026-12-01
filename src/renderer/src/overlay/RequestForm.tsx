@@ -68,6 +68,15 @@ export function RequestForm({
   const nick = state.settings.nick.trim();
   const [withNick, setWithNick] = useState(Boolean(nick));
   const [createdId, setCreatedId] = useState<string | null>(null);
+  // Przedmiot z Alt+C albo wklejony przyciskiem w trakcie wypełniania (0.5.2).
+  const [item, setItem] = useState<string | null>(itemText);
+  const [pasteError, setPasteError] = useState<string | null>(null);
+  const pasteItem = async () => {
+    setPasteError(null);
+    const text = await window.overlay.readItemFromClipboard();
+    if (text) setItem(text);
+    else setPasteError('W schowku nie ma przedmiotu z gry. Najedź na przedmiot w grze, naciśnij Ctrl+C i kliknij jeszcze raz.');
+  };
   const [offer, setOffer] = useState(initialOffer && !itemText);
   const [slots, setSlots] = useState(3);
   const [paid, setPaid] = useState(false);
@@ -131,7 +140,7 @@ export function RequestForm({
         league: state.settings.league,
         area: area.trim() || null,
         areaLevel: level,
-        itemText: itemText ?? null,
+        itemText: item,
         kind: offer ? 'offer' : 'request',
         slots: offer ? slots : undefined,
         paymentCurrency: withPayment ? currency : null,
@@ -262,7 +271,25 @@ export function RequestForm({
         )}
       </section>
 
-      {itemText && <ItemCard text={itemText} onCopy={(t) => window.overlay.copyText(t)} />}
+      {item ? (
+        <div className="stack-tight">
+          <ItemCard text={item} onCopy={(t) => window.overlay.copyText(t)} />
+          <div className="row tight item-actions">
+            <button type="button" className="link small" onClick={() => void pasteItem()}>
+              📋 Wklej inny ze schowka
+            </button>
+            <button type="button" className="link small" onClick={() => setItem(null)}>
+              Usuń przedmiot
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="paste-item" onClick={() => void pasteItem()}>
+          📋 Wklej przedmiot ze schowka
+          <span>Skopiuj go w grze (Ctrl+C nad przedmiotem) i kliknij tutaj</span>
+        </button>
+      )}
+      {pasteError && <p className="small warn">{pasteError}</p>}
 
       {nick && (
         <label className="checkbox form-meta">

@@ -555,6 +555,10 @@ const handlers: OverlayApi = {
   copyText: async (text) => {
     await clipboard.writeText(str(text));
   },
+  readItemFromClipboard: async () => {
+    const text = await clipboard.readText();
+    return parseItemText(text) ? text : null;
+  },
 };
 
 function registerIpc() {

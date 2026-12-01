@@ -1247,6 +1247,34 @@ button.primary {
   color: var(--muted);
 }
 
+/* Wklejenie przedmiotu w trakcie wypełniania (0.5.2) — bez wracania do gry po Alt+C. */
+.paste-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 20px;
+  color: var(--text);
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+}
+
+.paste-item:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-2);
+}
+
+.paste-item span {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.item-actions {
+  justify-content: flex-end;
+}
+
 /* Nick — mały druk pod formularzem, nie osobny krok (0.5.1). */
 .request-form .checkbox.form-meta {
   font-size: 18px;
