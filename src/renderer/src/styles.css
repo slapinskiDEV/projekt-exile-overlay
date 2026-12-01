@@ -485,22 +485,21 @@ textarea {
 .panel-area {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: 4px 12px;
+  padding: 4px 14px;
   font-size: 18px;
   color: var(--muted);
   border-bottom: 1px solid var(--border);
 }
 
+/* Obszar i postać z gry — mały, przygaszony druk, nie wyróżniony kafelek (0.5.1). */
 .area-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-size: 18px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 17px;
 }
 
 .area-chip.unknown {
@@ -536,6 +535,8 @@ textarea {
   grid-area: body;
   min-height: 0;
   overflow-y: auto;
+  /* Stopka formularza wychodzi marginesem do krawędzi — bez paska w poziomie (0.5.1). */
+  overflow-x: hidden;
   padding: 12px 14px 16px;
   flex: 1;
   scrollbar-width: thin;
@@ -721,7 +722,7 @@ textarea {
 }
 
 .item-card .sect {
-  padding: 5px 12px;
+  padding: 4px 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -755,6 +756,13 @@ textarea {
 .item-card .label,
 .item-card .note {
   color: #8a8a8a;
+}
+
+/* „Pancerz: 812” w jednej linii — ogólna klasa .label jest blokowa (0.5.1). */
+.item-card .label {
+  display: inline;
+  font-size: inherit;
+  margin: 0;
 }
 
 /* Dopiski z nawiasów i wyjaśnienia mechanik — mniejsze i przygaszone. */
@@ -1077,26 +1085,27 @@ button.primary {
 
 .form-hero {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 12px;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
   border-left: 3px solid var(--accent);
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 80%);
 }
 
 .form-hero h2 {
   color: var(--accent);
-  margin-bottom: 4px;
+  margin: 0;
+  font-size: 30px;
 }
 
 .form-hero p {
-  margin: 0 0 4px;
-  font-size: 20px;
+  margin: 0;
+  font-size: 18px;
   color: #cfcfcf;
 }
 
 .form-hero-icon {
-  font-size: 45px;
+  font-size: 30px;
   line-height: 1;
 }
 
@@ -1175,10 +1184,10 @@ button.primary {
 
 .pay-toggle button {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  padding: 9px 11px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 11px;
   text-align: left;
   background: var(--bg);
 }
@@ -1204,8 +1213,34 @@ button.primary {
   color: var(--gold-2);
 }
 
-.form-section .disclaimer {
+.form-section .disclaimer,
+.form-section .disclaimer-line {
+  margin-top: 6px;
+}
+
+.form-section > .field {
+  margin-bottom: 8px;
+}
+
+.form-section .small {
+  margin: 4px 0 0;
+}
+
+.pay-row,
+.slots-row {
   margin-top: 8px;
+  align-items: center;
+}
+
+.slots-row .label {
+  font-size: 20px;
+  color: var(--muted);
+}
+
+/* Nick — mały druk pod formularzem, nie osobny krok (0.5.1). */
+.request-form .checkbox.form-meta {
+  font-size: 18px;
+  color: var(--muted);
 }
 
 .form-footer {
@@ -2261,4 +2296,35 @@ html[data-layout='sidebar'][data-side='right'] .toasts {
 }
 .changelog-list .badge {
   margin-right: 4px;
+}
+
+/* Obszar w podglądzie kontraktu — mały druk (0.5.1). */
+.detail-where {
+  margin: 6px 0 0;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.apply-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Dolna konsola jest niska i szeroka — pytanie i zapłata obok siebie, żeby obie były
+   widoczne bez przewijania (0.5.1). */
+.layout-drawer .request-form {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+
+.layout-drawer .request-form > :not(.form-section) {
+  grid-column: 1 / -1;
+}
+
+/* W konsoli zakładki po lewej i tak prowadzą z powrotem, a opis pod tytułem zabiera
+   cenną wysokość — zostaje sam tytuł i przełącznik rodzaju. */
+.layout-drawer .request-form > button.back,
+.layout-drawer .form-hero p {
+  display: none;
 }

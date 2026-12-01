@@ -61,17 +61,10 @@ export function RequestForm({
 
   const [categoryId, setCategoryId] = useState(initialCategory ?? (itemText ? 'crafting' : 'boss_carry'));
   const [text, setText] = useState('');
-  // Obszar i poziom idą za grą (0.3.2): przejście do innej lokacji z otwartym formularzem
-  // aktualizuje oba pola naraz. Dopiero ręczna zmiana zatrzymuje podążanie — wtedy
-  // stara nazwa nie zostaje z poziomem nowej lokacji ani odwrotnie.
-  const gameArea = state.area?.name ?? '';
-  const gameLevel = state.area?.level ? String(state.area.level) : '';
-  const [manualArea, setManualArea] = useState<{ name: string; level: string } | null>(null);
-  const area = manualArea?.name ?? gameArea;
-  const areaLevel = manualArea?.level ?? gameLevel;
-  const setArea = (name: string) => setManualArea({ name, level: areaLevel });
-  const setAreaLevel = (level: string) => setManualArea({ name: area, level });
-  const differsFromGame = manualArea !== null && Boolean(gameArea) && (area !== gameArea || areaLevel !== gameLevel);
+  // Obszar i poziom idą z gry przy wysyłce — formularz ich nie pokazuje (0.5.1); gdzie
+  // jest gracz, widać w nagłówku panelu.
+  const area = state.area?.name ?? '';
+  const level = state.area?.level ?? null;
   const nick = state.settings.nick.trim();
   const [withNick, setWithNick] = useState(Boolean(nick));
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -122,13 +115,11 @@ export function RequestForm({
     );
   }
 
-  const level = areaLevel.trim() ? Number.parseInt(areaLevel, 10) : null;
-  const levelValid = level === null || (Number.isInteger(level) && level >= 1 && level <= 100);
   const amountNumber = Number.parseInt(amount, 10);
   const withPayment = paid && Boolean(currency);
   const amountValid = !withPayment || (Number.isInteger(amountNumber) && amountNumber >= 1 && amountNumber <= 9999);
   const textValid = text.trim().length >= 3;
-  const canSend = textValid && levelValid && amountValid && (!paid || Boolean(currency)) && !action.pending;
+  const canSend = textValid && amountValid && (!paid || Boolean(currency)) && !action.pending;
   const rp = paid ? 1 : 2;
 
   const submit = async () => {
@@ -166,7 +157,7 @@ export function RequestForm({
         </span>
         <div>
           <h2>{title}</h2>
-          <p>{itemText ? 'Zapytaj innych graczy, co zrobić z tym przedmiotem.' : copy.lead}</p>
+          {!itemText && <p>{copy.lead}</p>}
           {!itemText && (
             <button type="button" className="link small" onClick={() => setOffer(!offer)}>
               {copy.switchTo}
@@ -175,12 +166,7 @@ export function RequestForm({
         </div>
       </div>
 
-      {itemText && <ItemCard text={itemText} onCopy={(t) => window.overlay.copyText(t)} />}
-
       <section className="form-section">
-        <h3>
-          <span className="step">1</span> Co?
-        </h3>
         <div className="field">
           <label htmlFor="req-text">{itemText ? 'Twoje pytanie' : copy.textLabel}</label>
           <input
@@ -193,117 +179,44 @@ export function RequestForm({
             onChange={(e) => setText(e.target.value)}
           />
           <div className="field-foot">
-            <span>{textValid ? 'Jedno zdanie wystarczy.' : 'Minimum 3 znaki.'}</span>
+            <span>{textValid ? '' : 'Minimum 3 znaki.'}</span>
             <span>{text.length}/200</span>
           </div>
         </div>
-        <div className="field">
-          <span className="label">Kategoria</span>
-          <div className="chips" role="radiogroup" aria-label="Kategoria">
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                role="radio"
-                aria-checked={categoryId === c.id}
-                className={`chip ${categoryId === c.id ? 'active' : ''}`}
-                onClick={() => setCategoryId(c.id)}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
+        <div className="chips" role="radiogroup" aria-label="Kategoria">
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              role="radio"
+              aria-checked={categoryId === c.id}
+              className={`chip ${categoryId === c.id ? 'active' : ''}`}
+              onClick={() => setCategoryId(c.id)}
+            >
+              {c.label}
+            </button>
+          ))}
         </div>
       </section>
 
+      {/* Zapłata zaraz pod pytaniem (0.5.1) — wcześniej była na samym dole, pod obszarem,
+          i nawet w pasku bocznym trzeba było do niej przewijać. */}
       <section className="form-section">
-        <h3>
-          <span className="step">2</span> {offer ? 'Gdzie i z kim?' : 'Gdzie?'}
-        </h3>
-        <div className="row" style={{ alignItems: 'flex-end' }}>
-          <div className="field" style={{ flex: 3, marginBottom: 0 }}>
-            <label htmlFor="req-area">Obszar {state.area?.name && <span className="hint">· z gry</span>}</label>
-            <input
-              id="req-area"
-              type="text"
-              maxLength={120}
-              value={area}
-              placeholder="Np. Przejście Zdrajcy"
-              onChange={(e) => setArea(e.target.value)}
-            />
-          </div>
-          <div className="field" style={{ flex: 1, marginBottom: 0 }}>
-            <label htmlFor="req-level">Poziom</label>
-            <input
-              id="req-level"
-              type="number"
-              min={1}
-              max={100}
-              value={areaLevel}
-              onChange={(e) => setAreaLevel(e.target.value)}
-            />
-          </div>
-        </div>
-        {differsFromGame && (
-          <button type="button" className="link area-sync" onClick={() => setManualArea(null)}>
-            ↺ Wpisz obszar z gry: {gameArea}
-            {gameLevel ? ` · ${gameLevel} lvl` : ''}
-          </button>
-        )}
-        {!levelValid && <p className="error">Poziom obszaru to liczba od 1 do 100.</p>}
-        {offer && (
-          <div className="field" style={{ marginTop: 12 }}>
-            <span className="label">Ile osób zabierzesz?</span>
-            <div className="chips" role="radiogroup" aria-label="Miejsca">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  role="radio"
-                  aria-checked={slots === n}
-                  className={`chip square ${slots === n ? 'active' : ''}`}
-                  onClick={() => setSlots(n)}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {nick && (
-          <label className="checkbox" style={{ marginTop: 10 }}>
-            <input type="checkbox" checked={withNick} onChange={(e) => setWithNick(e.target.checked)} />
-            <span>
-              Dopisz nick postaci <strong>{nick}</strong>, żeby można było napisać w grze
-            </span>
-          </label>
-        )}
-      </section>
-
-      <section className="form-section">
-        <h3>
-          <span className="step">3</span> Zapłata
-        </h3>
         <div className="pay-toggle" role="radiogroup" aria-label="Zapłata">
           <button type="button" role="radio" aria-checked={!paid} className={!paid ? 'active' : ''} onClick={() => setPaid(false)}>
             <strong>Darmowo</strong>
-            <span>2 RP za pomoc</span>
+            <span>2 RP</span>
           </button>
           <button type="button" role="radio" aria-checked={paid} className={paid ? 'active' : ''} onClick={() => setPaid(true)}>
             <strong>Za currency</strong>
-            <span>1 RP · płatne w grze</span>
+            <span>1 RP</span>
           </button>
         </div>
         {paid && (
           <>
-            <div className="row" style={{ marginTop: 10 }}>
+            <div className="row pay-row">
               {selectedCurrency && <img src={selectedCurrency.iconUrl} alt="" width={28} height={28} />}
-              <select
-                value={currency}
-                aria-label="Waluta"
-                onChange={(e) => setCurrency(e.target.value)}
-                style={{ flex: 1 }}
-              >
+              <select value={currency} aria-label="Waluta" onChange={(e) => setCurrency(e.target.value)} style={{ flex: 1 }}>
                 <option value="">Wybierz walutę…</option>
                 {currencies.data?.currencies.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -321,19 +234,54 @@ export function RequestForm({
                 style={{ width: 84 }}
               />
             </div>
-            <p className={`small ${currency ? 'muted' : 'warn'}`} style={{ marginTop: 6 }}>
+            <p className={`small ${currency ? 'muted' : 'warn'}`}>
               {currency ? copy.paymentHint : 'Wybierz walutę albo zaznacz „Darmowo”.'}
             </p>
             {!amountValid && <p className="error">Ilość to liczba od 1 do 9999.</p>}
-            <PaymentDisclaimer />
+            <PaymentDisclaimer compact />
           </>
         )}
+        {offer && (
+          <div className="row slots-row">
+            <span className="label">Miejsca</span>
+            <div className="chips" role="radiogroup" aria-label="Miejsca">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={slots === n}
+                  className={`chip square ${slots === n ? 'active' : ''}`}
+                  onClick={() => setSlots(n)}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
+
+      {itemText && <ItemCard text={itemText} onCopy={(t) => window.overlay.copyText(t)} />}
+
+      {nick && (
+        <label className="checkbox form-meta">
+          <input type="checkbox" checked={withNick} onChange={(e) => setWithNick(e.target.checked)} />
+          <span>
+            Dopisz nick <strong>{nick}</strong>
+          </span>
+        </label>
+      )}
 
       <div className="form-footer">
         <div className="summary">
           <span className="badge">{categories.find((c) => c.id === categoryId)?.label ?? 'Kategoria'}</span>
           {offer && <span className="badge">{slots} miejsc</span>}
+          {withPayment && selectedCurrency && (
+            <span className="badge gold">
+              {amountNumber || '?'} × {selectedCurrency.name}
+            </span>
+          )}
           <span className="badge gold">{rp} RP</span>
           <span className="muted small">Liga: {state.settings.league ?? 'nie wybrano'}</span>
         </div>
