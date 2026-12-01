@@ -30,6 +30,14 @@ function ItemCardLine({ line }: { line: ItemLine }) {
  */
 export function ItemCard({ text, onCopy }: { text: string; onCopy?: (text: string) => Promise<void> }) {
   const item = useMemo(() => parseItemText(text), [text]);
+  // Linie bez znaczenia dla gracza (np. „Corrupted”) znikają, a z nimi puste sekcje.
+  const sections = useMemo(
+    () =>
+      (item?.sections ?? [])
+        .map((section) => section.map(describeLine).filter((line): line is ItemLine => line !== null))
+        .filter((section) => section.length > 0),
+    [item],
+  );
   const [copied, setCopied] = useState(false);
   const color = item ? RARITY_COLORS[item.rarity] : RARITY_COLORS.other;
 
@@ -63,10 +71,10 @@ export function ItemCard({ text, onCopy }: { text: string; onCopy?: (text: strin
             )}
             {item.itemClass && <div className="class">{translateItemClass(item.itemClass)}</div>}
           </div>
-          {item.sections.map((section, index) => (
+          {sections.map((section, index) => (
             <div key={index} className="sect">
               {section.map((line, lineIndex) => (
-                <ItemCardLine key={lineIndex} line={describeLine(line)} />
+                <ItemCardLine key={lineIndex} line={line} />
               ))}
             </div>
           ))}

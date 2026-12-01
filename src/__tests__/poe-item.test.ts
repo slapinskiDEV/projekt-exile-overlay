@@ -65,20 +65,22 @@ describe('parseItemText', () => {
 
 describe('modInfoSlot', () => {
   it('tells prefixes from suffixes for the card colour', () => {
-    expect(modInfoSlot(describeLine('{ Prefix Modifier "Hale" (Tier: 7) — Life }').text)).toBe('prefix');
-    expect(modInfoSlot(describeLine('{ Suffix Modifier "of the Athlete" (Tier: 3) — Attribute }').text)).toBe('suffix');
-    expect(modInfoSlot(describeLine('{ Implicit Modifier — Elemental, Fire, Resistance }').text)).toBe('other');
+    expect(modInfoSlot(describeLine('{ Prefix Modifier "Hale" (Tier: 7) — Life }')!.text)).toBe('prefix');
+    expect(modInfoSlot(describeLine('{ Suffix Modifier "of the Athlete" (Tier: 3) — Attribute }')!.text)).toBe('suffix');
+    expect(modInfoSlot(describeLine('{ Implicit Modifier — Elemental, Fire, Resistance }')!.text)).toBe('other');
   });
 });
 
 describe('describeLine', () => {
-  it('zostawia affiks w języku gry, a dopisek z nawiasu daje po polsku osobno', () => {
+  it('zostawia affiks w języku gry i pomija oznaczenia, które nic nie mówią', () => {
     expect(describeLine('+20% to Fire Resistance (implicit)')).toEqual({
       kind: 'implicit',
       label: null,
       text: '+20% to Fire Resistance',
-      notes: ['wrodzony'],
+      notes: [],
     });
+    expect(describeLine('+112 to maximum Life (fractured)')).toMatchObject({ text: '+112 to maximum Life', notes: [] });
+    expect(describeLine('+5 to Strength (brand new tag)')).toMatchObject({ notes: ['brand new tag'] });
     expect(describeLine('+52 to maximum Life')).toMatchObject({
       kind: 'plain',
       text: '+52 to maximum Life',
@@ -95,7 +97,7 @@ describe('describeLine', () => {
     expect(describeLine('Armour: 120 (augmented)')).toMatchObject({
       label: 'Pancerz',
       text: '120',
-      notes: ['wzmocnione'],
+      notes: [],
     });
     expect(describeLine('Some New Stat: 5')).toMatchObject({
       label: 'Some New Stat',
@@ -119,16 +121,22 @@ describe('describeLine', () => {
       kind: 'reminder',
       text: 'Shocked enemies take increased Damage',
     });
-    expect(
-      describeLine('{ Prefix Modifier "Hale" (Tier: 7) — Life }'),
-    ).toMatchObject({ kind: 'modinfo', text: 'Prefiks "Hale" (tier 7) — Life' });
+    expect(describeLine('{ Prefix Modifier "Hale" (Tier: 7) — Life }')).toMatchObject({ kind: 'modinfo', text: 'Prefiks T7' });
   });
 
-  it('tłumaczy flagi i klasy przedmiotów, nieznane zostawia', () => {
-    expect(describeLine('Corrupted')).toMatchObject({
-      kind: 'corrupted',
-      text: 'Skażony',
-    });
+  it('opis affiksu to tylko miejsce, tier i esencja — bez nazwy i tagów', () => {
+    expect(describeLine('{ Suffix Modifier "of Valour" (Tier: 4) — Elemental, Cold, Resistance }')!.text).toBe('Sufiks T4');
+    expect(describeLine('{ Fractured Prefix Modifier "Razor-sharp" (Tier: 2) — Damage }')!.text).toBe('Prefiks T2');
+    expect(describeLine('{ Desecrated Suffix Modifier "of the Abyss" (Tier: 1) }')!.text).toBe('Sufiks T1');
+    expect(describeLine('{ Suffix Modifier "of the Essence" (Tier: 3) — Resistance }')!.text).toBe('Sufiks T3 · Esencja');
+    expect(describeLine('{ Implicit Modifier — Elemental, Fire, Resistance }')!.text).toBe('Wrodzony');
+    expect(describeLine('{ Unique Modifier — Life }')).toBeNull();
+  });
+
+  it('pomija flagi bez znaczenia, tłumaczy klasy przedmiotów', () => {
+    expect(describeLine('Corrupted')).toBeNull();
+    expect(describeLine('Fractured Item')).toBeNull();
+    expect(describeLine('Unidentified')).toMatchObject({ kind: 'flag', text: 'Niezidentyfikowany' });
     expect(translateItemClass('Body Armours')).toBe('Zbroje');
     expect(translateItemClass('Brand New Class')).toBe('Brand New Class');
   });

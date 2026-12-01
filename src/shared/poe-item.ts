@@ -159,25 +159,20 @@ export interface ItemLine {
     | ReturnType<typeof modifierKind>
     | 'reminder'
     | 'modinfo'
-    | 'flag'
-    | 'corrupted';
+    | 'flag';
   /** Polska etykieta właściwości („Poziom przedmiotu”), bez dwukropka. */
   label: string | null;
   text: string;
   notes: string[];
 }
 
-/** Oznaczenia z końca linii — po polsku, wyświetlane jako dopisek. */
+/**
+ * Oznaczenia z końca linii, które zostają na karcie jako dopisek. Pozostałe
+ * („(implicit)”, „(fractured)”, „(augmented)”…) karta pomija — rodzaj linii widać po
+ * kolorze, a słowa nic graczowi nie mówią (0.5.1). Pełny tekst jest pod „Kopiuj tekst”.
+ */
 const TAG_NOTES: Record<string, string> = {
-  implicit: 'wrodzony',
-  enchant: 'zaklęcie',
-  rune: 'runa',
-  crafted: 'wytworzony',
-  desecrated: 'zbezczeszczony',
-  fractured: 'utrwalony',
-  augmented: 'wzmocnione',
   unmet: 'niespełnione',
-  'unscalable value': 'wartość stała',
 };
 
 /** Etykiety właściwości (PoE 1 i 2). Nieznane zostają bez zmian. */
@@ -226,16 +221,25 @@ const PROPERTY_LABELS: Record<string, string> = {
   note: 'Notatka',
 };
 
-/** Samodzielne linie-flagi pod modyfikatorami. */
+/**
+ * Samodzielne linie-flagi pod modyfikatorami. Zostaje tylko „Niezidentyfikowany” —
+ * tłumaczy, czemu karta nie ma affiksów. „Corrupted”, „Fractured Item” i podobne karta
+ * pomija (0.5.1).
+ */
 const FLAGS: Record<string, string> = {
-  corrupted: 'Skażony',
   unidentified: 'Niezidentyfikowany',
-  mirrored: 'Kopia lustrzana',
-  split: 'Rozdzielony',
-  unmodifiable: 'Niemodyfikowalny',
-  'fractured item': 'Przedmiot utrwalony',
-  'synthesised item': 'Przedmiot syntetyczny',
 };
+
+const HIDDEN_FLAGS = new Set([
+  'corrupted',
+  'mirrored',
+  'split',
+  'unmodifiable',
+  'fractured item',
+  'synthesised item',
+  'synthesized item',
+  'sanctified',
+]);
 
 /** Klasy przedmiotów z nagłówka. Nieznane (np. nowe w patchu) zostają po angielsku. */
 const ITEM_CLASSES: Record<string, string> = {
@@ -296,9 +300,26 @@ function splitTrailingNotes(line: string): { text: string; tags: string[] } {
   return { text, tags };
 }
 
-function tagNote(tag: string): string {
-  return TAG_NOTES[tag.toLowerCase()] ?? tag;
+/** Dopisek po polsku albo `null`, gdy znane oznaczenie karta pomija. */
+function tagNote(tag: string): string | null {
+  const lower = tag.toLowerCase();
+  if (lower in TAG_NOTES) return TAG_NOTES[lower] ?? null;
+  return KNOWN_TAGS.has(lower) ? null : tag;
 }
+
+/** Oznaczenia z gry, które karta pomija. Nieznane (np. nowe w patchu) zostają widoczne. */
+const KNOWN_TAGS = new Set([
+  'implicit',
+  'enchant',
+  'rune',
+  'crafted',
+  'desecrated',
+  'fractured',
+  'augmented',
+  'unscalable value',
+  'corrupted',
+  'sanctified',
+]);
 
 /** „Requires: Level 65, 121 Int” → „Wymagany poziom 65 · Inteligencja 121”. */
 function describeRequirement(rest: string): string {
@@ -314,16 +335,25 @@ function describeRequirement(rest: string): string {
     .join(' · ');
 }
 
-/** „{ Prefix Modifier "Hale" (Tier: 7) — Life }” z kopiowania Ctrl+Alt+C. */
-function describeModInfo(inner: string): string {
-  return inner
-    .replace(/\bPrefix Modifier\b/i, 'Prefiks')
-    .replace(/\bSuffix Modifier\b/i, 'Sufiks')
-    .replace(/\bImplicit Modifier\b/i, 'Modyfikator wrodzony')
-    .replace(/\bUnique Modifier\b/i, 'Modyfikator unikatu')
-    .replace(/\bCrafted Modifier\b/i, 'Modyfikator wytworzony')
-    .replace(/\(Tier:\s*(\d+)\)/i, '(tier $1)')
-    .replace(/\(Rank:\s*(\d+)\)/i, '(ranga $1)');
+/**
+ * „{ Fractured Prefix Modifier "Razor-sharp" (Tier: 2) — Life }” z kopiowania Ctrl+Alt+C
+ * → „Prefiks T2”. Nazwa affiksu, tagi po myślniku i słowa typu „Fractured” nic graczowi
+ * nie mówią (0.5.1) — zostaje miejsce, tier i „Esencja”, gdy mod pochodzi z esencji.
+ * `null` — linia niczego nie wnosi i karta jej nie pokazuje.
+ */
+function describeModInfo(inner: string): string | null {
+  const parts: string[] = [];
+  if (/\bPrefix Modifier\b/i.test(inner)) parts.push('Prefiks');
+  else if (/\bSuffix Modifier\b/i.test(inner)) parts.push('Sufiks');
+  else if (/\bImplicit Modifier\b/i.test(inner)) parts.push('Wrodzony');
+  else if (/\bCrafted Modifier\b/i.test(inner)) parts.push('Wytworzony');
+  else return null;
+  const tier = inner.match(/\(Tier:\s*(\d+)\)/i);
+  const rank = inner.match(/\(Rank:\s*(\d+)\)/i);
+  if (tier) parts[0] += ` T${tier[1]}`;
+  else if (rank) parts[0] += ` · ranga ${rank[1]}`;
+  if (/essence/i.test(inner)) parts.push('Esencja');
+  return parts.join(' · ');
 }
 
 /**
@@ -336,14 +366,15 @@ export function modInfoSlot(text: string): 'prefix' | 'suffix' | 'other' {
   return 'other';
 }
 
-/** Linia sekcji przedmiotu → co i jak pokazać na karcie. */
-export function describeLine(line: string): ItemLine {
+/** Linia sekcji przedmiotu → co i jak pokazać na karcie; `null` — karta ją pomija. */
+export function describeLine(line: string): ItemLine | null {
   const trimmed = line.trim();
 
   // Opis affiksu z Ctrl+Alt+C — mała, przygaszona linia nad affiksem.
   const modInfo = trimmed.match(/^\{\s*(.*?)\s*\}$/);
   if (modInfo) {
-    return { kind: 'modinfo', label: null, text: describeModInfo(modInfo[1] ?? ''), notes: [] };
+    const text = describeModInfo(modInfo[1] ?? '');
+    return text ? { kind: 'modinfo', label: null, text, notes: [] } : null;
   }
 
   // Cała linia w nawiasie to wyjaśnienie mechaniki — dopisek pod affiksem.
@@ -351,19 +382,13 @@ export function describeLine(line: string): ItemLine {
     return { kind: 'reminder', label: null, text: trimmed.slice(1, -1).trim(), notes: [] };
   }
 
+  if (HIDDEN_FLAGS.has(trimmed.toLowerCase())) return null;
   const flag = FLAGS[trimmed.toLowerCase()];
-  if (flag) {
-    return {
-      kind: trimmed.toLowerCase() === 'corrupted' ? 'corrupted' : 'flag',
-      label: null,
-      text: flag,
-      notes: [],
-    };
-  }
+  if (flag) return { kind: 'flag', label: null, text: flag, notes: [] };
 
   const kind = modifierKind(trimmed);
   const { text, tags } = splitTrailingNotes(trimmed);
-  const notes = tags.map(tagNote);
+  const notes = tags.map(tagNote).filter((note): note is string => note !== null);
 
   if (kind === 'requirement') {
     const rest = text.replace(/^(requires|wymaga)\s*:?\s*/i, '');

@@ -788,10 +788,6 @@ textarea {
   color: #c8c8c8;
 }
 
-.item-card .corrupted {
-  color: #d20000;
-}
-
 .item-card pre {
   margin: 0;
   padding: 28px 12px 8px;
