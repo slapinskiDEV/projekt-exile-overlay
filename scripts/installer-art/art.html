@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face {
+    font-family: 'Jersey 20';
+    src: url('../../node_modules/@fontsource/jersey-20/files/jersey-20-latin-ext-400-normal.woff2') format('woff2');
+    unicode-range: U+0100-024F;
+  }
+  @font-face {
+    font-family: 'Jersey 20';
+    src: url('../../node_modules/@fontsource/jersey-20/files/jersey-20-latin-400-normal.woff2') format('woff2');
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: #0b0b0b; overflow: hidden; }
+  body { font-family: 'Jersey 20', sans-serif; color: #e6e6e6; letter-spacing: 0.04em; }
+
+  /* Pasek boczny ekranów powitania i końca: 164 × 314 */
+  .sidebar {
+    position: relative;
+    width: 164px;
+    height: 314px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 34px;
+    background:
+      radial-gradient(ellipse 90% 45% at 50% 30%, rgba(201, 120, 40, 0.28), transparent 70%),
+      linear-gradient(180deg, #1d1812 0%, #0f0d0a 60%, #070605 100%);
+    border-right: 2px solid #c9a227;
+  }
+  .sidebar::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: #c9a227;
+  }
+  .sidebar img { width: 112px; height: 112px; image-rendering: pixelated; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.8)); }
+  .sidebar .name { margin-top: 14px; font-size: 27px; line-height: 1; color: #e6c14a; text-shadow: 0 2px 0 #000; }
+  .sidebar .sub { font-size: 22px; line-height: 1; color: #e6e6e6; margin-top: 2px; }
+  .sidebar .rule { width: 60px; height: 2px; background: #c9a227; opacity: 0.6; margin: 14px 0 10px; }
+  .sidebar .tag { font-size: 15px; line-height: 1.2; letter-spacing: 0.02em; color: #9a9a9a; text-align: center; white-space: nowrap; }
+  .sidebar .site { position: absolute; bottom: 12px; font-size: 14px; color: #6f6f6f; }
+
+  /* Grafika w nagłówku stron wewnętrznych: 150 × 57, tło jak MUI_BGCOLOR */
+  .header {
+    width: 150px;
+    height: 57px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding-right: 8px;
+    background: #0b0b0b;
+  }
+  .header img { width: 44px; height: 44px; image-rendering: pixelated; }
+  .header .name { font-size: 18px; line-height: 1; color: #e6c14a; text-align: right; white-space: nowrap; letter-spacing: 0.02em; }
+  .header .name span { display: block; color: #e6e6e6; font-size: 16px; }
+</style>
+</head>
+<body>
+  <div class="sidebar" id="sidebar">
+    <img src="../../src/renderer/src/assets/logo.png" alt="" />
+    <div class="name">Projekt Exile</div>
+    <div class="sub">Overlay</div>
+    <div class="rule"></div>
+    <div class="tag">Kontrakty i pomoc<br />w Path of Exile 2</div>
+    <div class="site">projektexile.pl</div>
+  </div>
+  <div class="header" id="header">
+    <div class="name">Projekt Exile<span>Overlay</span></div>
+    <img src="../../src/renderer/src/assets/logo.png" alt="" />
+  </div>
+</body>
+</html>

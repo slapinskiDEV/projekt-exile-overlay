@@ -24,3 +24,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Instalator budowany przy każdym pushu (bez publikacji) — błąd w skrypcie NSIS albo
+  # w grafikach wychodzi przed wydaniem, a plik da się pobrać z zakładki Actions i obejrzeć.
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build && npx electron-builder --win --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalator
+          path: dist/Projekt-Exile-Overlay-Setup.exe
+          retention-days: 7
