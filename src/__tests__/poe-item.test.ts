@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeLine, modInfoSlot, modifierKind, parseItemText, translateItemClass } from '@shared/poe-item';
+import { describeLine, describeSection, modInfoSlot, modifierKind, parseItemText, translateItemClass } from '@shared/poe-item';
 
 const RARE = `Item Class: Body Armours
 Rarity: Rare
@@ -58,6 +58,7 @@ describe('parseItemText', () => {
   it('classifies modifier lines', () => {
     expect(modifierKind('+15% to Fire Resistance (implicit)')).toBe('implicit');
     expect(modifierKind('Requires: Level 54')).toBe('requirement');
+    expect(modifierKind('+30% to Cold Resistance (desecrated)')).toBe('desecrated');
     expect(modifierKind('Item Level: 68')).toBe('property');
     expect(modifierKind('+82 to maximum Life')).toBe('plain');
   });
@@ -75,6 +76,7 @@ describe('describeLine', () => {
   it('zostawia affiks w języku gry i pomija oznaczenia, które nic nie mówią', () => {
     expect(describeLine('+20% to Fire Resistance (implicit)')).toEqual({
       kind: 'implicit',
+      tone: null,
       label: null,
       text: '+20% to Fire Resistance',
       notes: [],
@@ -133,8 +135,26 @@ describe('describeLine', () => {
     expect(describeLine('{ Unique Modifier — Life }')).toBeNull();
   });
 
+  it('zbezczeszczone na zielono, skażone na czerwono — przez ton linii (0.5.2)', () => {
+    expect(describeLine('+30% to Cold Resistance (desecrated)')).toMatchObject({ kind: 'desecrated', tone: 'desecrated', notes: [] });
+    expect(describeLine('+1 to Level of all Skills (corrupted)')).toMatchObject({ tone: 'corrupted', notes: [] });
+    expect(describeLine('Corrupted')).toMatchObject({ kind: 'flag', tone: 'corrupted', text: 'Skażony' });
+    // Ctrl+Alt+C: ton z opisu przechodzi na affiks pod nim, ale nie na kolejny opis.
+    const lines = describeSection([
+      '{ Desecrated Suffix Modifier "of the Abyss" (Tier: 1) — Cold }',
+      '+30% to Cold Resistance',
+      '{ Prefix Modifier "Hale" (Tier: 7) — Life }',
+      '+20 to maximum Life',
+    ]);
+    expect(lines.map((l) => [l.text, l.tone])).toEqual([
+      ['Sufiks T1', 'desecrated'],
+      ['+30% to Cold Resistance', 'desecrated'],
+      ['Prefiks T7', null],
+      ['+20 to maximum Life', null],
+    ]);
+  });
+
   it('pomija flagi bez znaczenia, tłumaczy klasy przedmiotów', () => {
-    expect(describeLine('Corrupted')).toBeNull();
     expect(describeLine('Fractured Item')).toBeNull();
     expect(describeLine('Unidentified')).toMatchObject({ kind: 'flag', text: 'Niezidentyfikowany' });
     expect(translateItemClass('Body Armours')).toBe('Zbroje');

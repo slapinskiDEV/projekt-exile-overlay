@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RARITY_COLORS, describeLine, modInfoSlot, parseItemText, translateItemClass, type ItemLine } from '@shared/poe-item';
+import { RARITY_COLORS, describeSection, modInfoSlot, parseItemText, translateItemClass, type ItemLine } from '@shared/poe-item';
 
 /**
  * Jedna linia karty: affiks w języku gry, polska etykieta właściwości na szaro,
@@ -7,7 +7,9 @@ import { RARITY_COLORS, describeLine, modInfoSlot, parseItemText, translateItemC
  */
 function ItemCardLine({ line }: { line: ItemLine }) {
   return (
-    <div className={`line ${line.kind}${line.kind === 'modinfo' ? ` ${modInfoSlot(line.text)}` : ''}`}>
+    <div
+      className={`line ${line.kind}${line.kind === 'modinfo' ? ` ${modInfoSlot(line.text)}` : ''}${line.tone ? ` tone-${line.tone}` : ''}`}
+    >
       {line.label ? (
         <>
           <span className="label">
@@ -34,7 +36,7 @@ export function ItemCard({ text, onCopy }: { text: string; onCopy?: (text: strin
   const sections = useMemo(
     () =>
       (item?.sections ?? [])
-        .map((section) => section.map(describeLine).filter((line): line is ItemLine => line !== null))
+        .map(describeSection)
         .filter((section) => section.length > 0),
     [item],
   );

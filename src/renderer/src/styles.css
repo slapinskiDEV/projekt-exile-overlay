@@ -796,6 +796,16 @@ textarea {
   color: #c8c8c8;
 }
 
+/* Zbezczeszczone affiksy zielone, skażenie czerwone — widać bez czytania (0.5.2).
+   Po kolorach prefiksu/sufiksu, żeby je nadpisać. */
+.item-card .line.tone-desecrated {
+  color: #4fd16b;
+}
+
+.item-card .line.tone-corrupted {
+  color: #e0302a;
+}
+
 .item-card pre {
   margin: 0;
   padding: 28px 12px 8px;
