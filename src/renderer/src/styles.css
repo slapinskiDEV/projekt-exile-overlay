@@ -10,9 +10,9 @@
   --gold-2: #e6c14a;
   --red: #e5534b;
   --green: #5fbf6a;
-  /* Jedna czcionka w całej nakładce (0.3.1) — wcześniej mieszały się Jersey 10, VT323
-     i systemowa, a drobne napisy były nieczytelne. */
-  --font-pixel: 'Jersey 10', 'Segoe UI', sans-serif;
+  /* Jedna czcionka w całej nakładce — ta sama co na stronie (Jersey 20, 0.5.1).
+     Wcześniej Jersey 10, przy małych rozmiarach nieczytelna. */
+  --font-pixel: 'Jersey 20', 'Segoe UI', sans-serif;
   --font-mono: var(--font-pixel);
   --font-body: var(--font-pixel);
   color-scheme: dark;
@@ -35,7 +35,7 @@ body {
   line-height: 1.25;
   letter-spacing: 0.04em;
   word-spacing: 0.08em;
-  /* Jersey 10 ma tylko jedną grubość — sztuczne pogrubienie rozmazuje piksele. */
+  /* Jersey 20 ma tylko jedną grubość — sztuczne pogrubienie rozmazuje piksele. */
   font-synthesis: none;
   color: var(--text);
   background: var(--bg);

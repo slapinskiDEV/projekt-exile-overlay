@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/jersey-10';
-import '@fontsource/vt323';
+import '@fontsource/jersey-20';
 import './styles.css';
 import { OverlayApp } from './overlay/OverlayApp';
 import { ErrorBoundary } from './components/ErrorBoundary';

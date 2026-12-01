@@ -260,8 +260,8 @@ Wybory podjęte przy MVP (do zmiany, jeśli się nie sprawdzą):
   z `/version` albo po dowolnej odpowiedzi HTTP 426.
 - **Instalator:** NSIS z wyborem katalogu (nie „jednym kliknięciem”), instalacja dla
   bieżącego użytkownika, skrót na pulpicie i w menu Start. Bez autostartu z Windows.
-- **Wygląd:** kolory serwisu, czcionka pikselowa Jersey 10 (ta sama co na stronie) i VT323,
-  dołączone lokalnie; tekst ciągły w Segoe UI dla czytelności. Logo z serwisu,
+- **Wygląd:** kolory serwisu, jedna czcionka w całym oknie — Jersey 20, ta sama co na
+  stronie, dołączona lokalnie. Logo z serwisu,
   `build/icon.ico` złożony skryptem. Dźwięk powiadomienia syntezowany skryptem (bez obcej
   licencji).
 
