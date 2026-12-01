@@ -89,7 +89,7 @@ function Detail({ data, state, reload }: { data: ContractDetailResponse; state: 
         </div>
         <h2 className="detail-title">{contract.title}</h2>
         <p className="detail-meta">
-          {where ? `📍 ${where}` : '📍 dowolny obszar'} · {contract.issuer.name ?? 'Gracz'} · {timeAgo(contract.createdAt)}
+          {contract.issuer.name ?? 'Gracz'} · {timeAgo(contract.createdAt)}
         </p>
         {/* Tylko liczby, które się porównuje (0.3.7) — bez kafelków. */}
         <div className="stat-row">
@@ -102,6 +102,8 @@ function Detail({ data, state, reload }: { data: ContractDetailResponse; state: 
             </div>
           )}
         </div>
+        {/* Obszar autora to tło, nie decyzja — mały druk pod liczbami (0.5.1). */}
+        <p className="detail-where">📍 {where ?? 'dowolny obszar'}</p>
       </section>
 
       {(action.error || notice) && (
@@ -267,11 +269,21 @@ function ApplyBox({ paired, pending, onApply }: { paired: boolean; pending: bool
   return (
     <div className="stack">
       <p className="step-hint">Możesz pomóc? Zgłoś się — autor wybierze pomocnika.</p>
-      <label htmlFor="apply-message">Wiadomość do zleceniodawcy (opcjonalnie)</label>
-      <textarea id="apply-message" value={message} maxLength={500} onChange={(e) => setMessage(e.target.value)} />
-      <button className="primary" disabled={pending} onClick={() => void onApply(message.trim())}>
-        {pending ? 'Wysyłanie…' : 'Pomogę'}
-      </button>
+      {/* Wiadomość i przycisk w jednej linii (0.5.1) — wcześniej duże pole spychało kartę przedmiotu. */}
+      <div className="row apply-row">
+        <input
+          id="apply-message"
+          type="text"
+          aria-label="Wiadomość do zleceniodawcy (opcjonalnie)"
+          placeholder="Wiadomość do autora (opcjonalnie)"
+          value={message}
+          maxLength={500}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+        <button className="primary" disabled={pending} onClick={() => void onApply(message.trim())}>
+          {pending ? 'Wysyłanie…' : 'Pomogę'}
+        </button>
+      </div>
     </div>
   );
 }

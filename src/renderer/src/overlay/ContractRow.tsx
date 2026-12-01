@@ -1,10 +1,10 @@
 import type { OverlayContract } from '@shared/api-types';
-import { areaLabel, timeAgo } from '../lib/format';
+import { timeAgo } from '../lib/format';
 import { PaymentChip } from '../components/Payment';
 
 /**
- * Karta kontraktu na liście (0.3.7): najpierw tytuł, pod nim jedna szara linijka
- * „gdzie · kto · kiedy”; po prawej tylko liczby. Rodzaj widać po kolorze paska
+ * Karta kontraktu na liście (0.3.7): najpierw tytuł, pod nim kategoria i „kto · kiedy”;
+ * nazwy obszaru nie ma (0.5.1) — wystarczy „Ten obszar” / „Twój poziom”; po prawej tylko liczby. Rodzaj widać po kolorze paska
  * (złoty — prośba, zielony — oferta), bez stosu plakietek.
  */
 export function ContractRow({
@@ -16,7 +16,6 @@ export function ContractRow({
   onOpen: (id: string) => void;
   extra?: string;
 }) {
-  const where = areaLabel(contract.area, contract.areaLevel);
   const offer = contract.kind === 'offer';
   const full = contract.helpersCount >= contract.maxHelpers;
   return (
@@ -31,7 +30,6 @@ export function ContractRow({
           <span className="card-category">{contract.categoryLabel}</span>
           {contract.areaRank === 0 && <span className="here">● Ten obszar</span>}
           {contract.areaRank === 1 && <span className="near">Twój poziom</span>}
-          {where && contract.areaRank !== 0 && <span>📍 {where}</span>}
         </div>
         <div className="card-sub muted">
           {contract.issuer.name ?? 'Gracz'} · {timeAgo(contract.createdAt)}
