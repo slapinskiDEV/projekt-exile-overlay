@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RARITY_COLORS, describeSection, modInfoSlot, parseItemText, translateItemClass, type ItemLine } from '@shared/poe-item';
+import { RARITY_COLORS, describeSection, isCorrupted, modInfoSlot, parseItemText, translateItemClass, type ItemLine } from '@shared/poe-item';
 
 /**
  * Jedna linia karty: affiks w języku gry, polska etykieta właściwości na szaro,
@@ -36,7 +36,7 @@ export function ItemCard({ text, onCopy }: { text: string; onCopy?: (text: strin
   const sections = useMemo(
     () =>
       (item?.sections ?? [])
-        .map(describeSection)
+        .map((section) => describeSection(section, { corrupted: item ? isCorrupted(item) : false }))
         .filter((section) => section.length > 0),
     [item],
   );

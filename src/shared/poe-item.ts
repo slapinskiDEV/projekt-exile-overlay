@@ -113,6 +113,11 @@ export function parseItemText(text: string): ParsedItem | null {
   };
 }
 
+/** Przedmiot skażony — w którejś sekcji jest samodzielna linia „Corrupted”. */
+export function isCorrupted(item: ParsedItem): boolean {
+  return item.sections.some((section) => section.some((line) => line.trim().toLowerCase() === 'corrupted'));
+}
+
 /** Kolor nazwy według rzadkości — te same barwy, co w grze. */
 export const RARITY_COLORS: Record<ItemRarity, string> = {
   normal: '#c8c8c8',
@@ -462,19 +467,24 @@ export function describeLine(line: string): ItemLine | null {
  * (Ctrl+Alt+C, „{ Desecrated Prefix Modifier … }”) przechodzi na linie pod nim — sam
  * affiks nie zawsze ma dopisek w nawiasie.
  */
-export function describeSection(lines: string[]): ItemLine[] {
+export function describeSection(lines: string[], options: { corrupted?: boolean } = {}): ItemLine[] {
   const result: ItemLine[] = [];
   let inherited: ItemLine['tone'] = null;
   let described = false;
   for (const raw of lines) {
     const line = describeLine(raw);
     if (/^\s*\{.*\}\s*$/.test(raw)) {
-      inherited = line?.tone ?? null;
+      // Ton z samego opisu — także gdy opis nie ma prefiksu/sufiksu i karta go pomija
+      // („{ Corrupted … }”, „{ Enchant Modifier … }” na skażonym przedmiocie).
+      inherited = toneOf(raw) ?? (options.corrupted && /enchant/i.test(raw) ? 'corrupted' : null);
       described = line !== null;
     }
     if (!line) continue;
     if (line.kind !== 'modinfo' && line.kind !== 'reminder' && line.kind !== 'flag') {
       if (line.tone === null && inherited) line.tone = inherited;
+      // W PoE 2 Vaal Orb dodaje affiks jako zaklęcie „(enchant)” — na skażonym przedmiocie
+      // to affiks ze skażenia (0.6.2).
+      if (line.tone === null && options.corrupted && line.kind === 'enchant') line.tone = 'corrupted';
       // Zwykłe Ctrl+C nie ma opisu nad affiksem — wtedy mały napis dokładamy sami.
       const origin = described ? null : originLabel(line.tone);
       if (origin) result.push({ kind: 'modinfo', tone: line.tone, label: null, text: origin, notes: [] });

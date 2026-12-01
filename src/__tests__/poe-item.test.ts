@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeLine, describeSection, modInfoSlot, modifierKind, parseItemText, translateItemClass } from '@shared/poe-item';
+import { describeLine, describeSection, isCorrupted, modInfoSlot, modifierKind, parseItemText, translateItemClass } from '@shared/poe-item';
 
 const RARE = `Item Class: Body Armours
 Rarity: Rare
@@ -166,6 +166,20 @@ describe('describeLine', () => {
       ['modinfo', 'Corruption', 'corrupted'],
       ['corrupted', '+1 to Level of all Skills', 'corrupted'],
     ]);
+    // Vaal Orb w PoE 2 dodaje zaklęcie — na skażonym przedmiocie to affiks ze skażenia.
+    expect(describeSection(['+1 to Level of all Minion Skills (enchant)'], { corrupted: true }).map((l) => [l.text, l.tone])).toEqual([
+      ['Corruption', 'corrupted'],
+      ['+1 to Level of all Minion Skills', 'corrupted'],
+    ]);
+    expect(describeSection(['+1 to Level of all Minion Skills (enchant)']).map((l) => l.tone)).toEqual([null]);
+    // Ctrl+Alt+C: opis bez prefiksu/sufiksu karta pomija, ale ton i napis zostają.
+    expect(
+      describeSection(['{ Enchant Modifier — Minion, Gem }', '+1 to Level of all Minion Skills'], { corrupted: true }).map((l) => [l.text, l.tone]),
+    ).toEqual([
+      ['Corruption', 'corrupted'],
+      ['+1 to Level of all Minion Skills', 'corrupted'],
+    ]);
+    expect(isCorrupted(parseItemText('Item Class: Rings\nRarity: Rare\nA\nB\n--------\nCorrupted')!)).toBe(true);
     // Flaga „Skażony” nie dostaje napisu nad sobą.
     expect(describeSection(['Corrupted']).map((l) => l.text)).toEqual(['Skażony']);
   });
