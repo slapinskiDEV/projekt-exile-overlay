@@ -17,6 +17,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.6.1',
+    date: '2026-12-01',
+    changes: [
+      {
+        kind: 'fix',
+        text: 'Nad zbezczeszczonym affiksem jest mały napis „Desecration” — z imieniem władcy otchłani (Kurgal, Amanamu, Ulaman), gdy da się je odczytać — a nad skażonym „Corruption”.',
+      },
+      { kind: 'fix', text: 'Instalator ma wygląd overlaya: ciemne ekrany z logo i czcionką strony, wszystko po polsku.' },
+    ],
+  },
+  {
     version: '0.6.0',
     date: '2026-12-01',
     changes: [
