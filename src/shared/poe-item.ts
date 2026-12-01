@@ -369,7 +369,23 @@ function describeModInfo(inner: string): string | null {
   if (tier) parts[0] += ` T${tier[1]}`;
   else if (rank) parts[0] += ` · ranga ${rank[1]}`;
   if (/essence/i.test(inner)) parts.push('Esencja');
+  const origin = originLabel(toneOf(inner), inner);
+  if (origin) parts.push(origin);
   return parts.join(' · ');
+}
+
+/** Władcy otchłani, od których pochodzą zbezczeszczone mody — po nazwie affiksu. */
+const ABYSS_LORDS = ['Kurgal', 'Amanamu', 'Ulaman'];
+
+/**
+ * Mały napis nad affiksem mówiący, skąd jest (0.6.1): „Desecration” (z władcą otchłani,
+ * gdy da się go odczytać z nazwy affiksu) albo „Corruption”. Kolor linii mówi to samo.
+ */
+function originLabel(tone: ItemLine['tone'], inner = ''): string | null {
+  if (tone === 'corrupted') return 'Corruption';
+  if (tone !== 'desecrated') return null;
+  const lord = ABYSS_LORDS.find((name) => new RegExp(`\\b${name}`, 'i').test(inner));
+  return lord ? `Desecration · ${lord}` : 'Desecration';
 }
 
 /**
@@ -449,12 +465,19 @@ export function describeLine(line: string): ItemLine | null {
 export function describeSection(lines: string[]): ItemLine[] {
   const result: ItemLine[] = [];
   let inherited: ItemLine['tone'] = null;
+  let described = false;
   for (const raw of lines) {
     const line = describeLine(raw);
-    if (/^\s*\{.*\}\s*$/.test(raw)) inherited = line?.tone ?? null;
+    if (/^\s*\{.*\}\s*$/.test(raw)) {
+      inherited = line?.tone ?? null;
+      described = line !== null;
+    }
     if (!line) continue;
-    if (line.kind !== 'modinfo' && line.kind !== 'reminder' && line.tone === null && inherited) {
-      line.tone = inherited;
+    if (line.kind !== 'modinfo' && line.kind !== 'reminder' && line.kind !== 'flag') {
+      if (line.tone === null && inherited) line.tone = inherited;
+      // Zwykłe Ctrl+C nie ma opisu nad affiksem — wtedy mały napis dokładamy sami.
+      const origin = described ? null : originLabel(line.tone);
+      if (origin) result.push({ kind: 'modinfo', tone: line.tone, label: null, text: origin, notes: [] });
     }
     result.push(line);
   }

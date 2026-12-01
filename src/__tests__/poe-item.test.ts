@@ -129,7 +129,7 @@ describe('describeLine', () => {
   it('opis affiksu to tylko miejsce, tier i esencja — bez nazwy i tagów', () => {
     expect(describeLine('{ Suffix Modifier "of Valour" (Tier: 4) — Elemental, Cold, Resistance }')!.text).toBe('Sufiks T4');
     expect(describeLine('{ Fractured Prefix Modifier "Razor-sharp" (Tier: 2) — Damage }')!.text).toBe('Prefiks T2');
-    expect(describeLine('{ Desecrated Suffix Modifier "of the Abyss" (Tier: 1) }')!.text).toBe('Sufiks T1');
+    expect(describeLine('{ Desecrated Suffix Modifier "of the Abyss" (Tier: 1) }')!.text).toBe('Sufiks T1 · Desecration');
     expect(describeLine('{ Suffix Modifier "of the Essence" (Tier: 3) — Resistance }')!.text).toBe('Sufiks T3 · Esencja');
     expect(describeLine('{ Implicit Modifier — Elemental, Fire, Resistance }')!.text).toBe('Wrodzony');
     expect(describeLine('{ Unique Modifier — Life }')).toBeNull();
@@ -147,11 +147,27 @@ describe('describeLine', () => {
       '+20 to maximum Life',
     ]);
     expect(lines.map((l) => [l.text, l.tone])).toEqual([
-      ['Sufiks T1', 'desecrated'],
+      ['Sufiks T1 · Desecration', 'desecrated'],
       ['+30% to Cold Resistance', 'desecrated'],
       ['Prefiks T7', null],
       ['+20 to maximum Life', null],
     ]);
+  });
+
+  it('nad affiksem mały napis Desecration (z władcą otchłani) albo Corruption (0.6.1)', () => {
+    expect(describeLine('{ Desecrated Prefix Modifier "Kurgal\'s" (Tier: 2) — Life }')!.text).toBe('Prefiks T2 · Desecration · Kurgal');
+    expect(describeLine('{ Desecrated Suffix Modifier "of Amanamu" (Tier: 1) }')!.text).toBe('Sufiks T1 · Desecration · Amanamu');
+    // Zwykłe Ctrl+C: napis dokładany nad affiksem, bez osobnej linii pod nim.
+    const plain = describeSection(['+20 to maximum Life', '+30% to Cold Resistance (desecrated)', '+1 to Level of all Skills (corrupted)']);
+    expect(plain.map((l) => [l.kind, l.text, l.tone])).toEqual([
+      ['plain', '+20 to maximum Life', null],
+      ['modinfo', 'Desecration', 'desecrated'],
+      ['desecrated', '+30% to Cold Resistance', 'desecrated'],
+      ['modinfo', 'Corruption', 'corrupted'],
+      ['corrupted', '+1 to Level of all Skills', 'corrupted'],
+    ]);
+    // Flaga „Skażony” nie dostaje napisu nad sobą.
+    expect(describeSection(['Corrupted']).map((l) => l.text)).toEqual(['Skażony']);
   });
 
   it('pomija flagi bez znaczenia, tłumaczy klasy przedmiotów', () => {
