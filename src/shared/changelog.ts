@@ -17,6 +17,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.6.0',
+    date: '2026-12-01',
+    changes: [
+      {
+        kind: 'new',
+        text: 'W prośbie i ofercie jest przycisk „Wklej przedmiot ze schowka”: skopiuj przedmiot w grze (Ctrl+C) i wklej go w trakcie wypełniania — bez zaczynania od nowa przez Alt+C.',
+      },
+      {
+        kind: 'fix',
+        text: 'Na karcie przedmiotu zbezczeszczone affiksy są zielone, a skażenie czerwone — od razu widać, który to który.',
+      },
+    ],
+  },
+  {
     version: '0.5.1',
     date: '2026-12-01',
     changes: [
