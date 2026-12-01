@@ -17,6 +17,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.6.2',
+    date: '2026-12-02',
+    changes: [
+      {
+        kind: 'fix',
+        text: 'Affiks dodany przez skażenie (Vaal Orb) jest czerwony i ma nad sobą „Corruption” — wcześniej na skażonym przedmiocie czerwone było tylko „Skażony” na dole.',
+      },
+    ],
+  },
+  {
     version: '0.6.1',
     date: '2026-12-01',
     changes: [
